@@ -1619,7 +1619,7 @@
    ========================================================================== */
 .theory-tabs-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
   margin-bottom: 28px;
 }
@@ -6893,6 +6893,464 @@
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   Materi Pengantar: Mengenal Asam dan Basa Secara Umum
+   ========================================================================== */
+
+/* Hero Pengantar */
+.intro-section-hero {
+  background: var(--surface-blend-card, linear-gradient(135deg, #FFFDF8 0%, #FFF5DF 45%, #EBF7FD 100%));
+  border: 1px solid var(--surface-blend-border, #CBD5E1);
+  border-radius: var(--radius-lg, 12px);
+  padding: 24px 28px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 16px rgba(57, 154, 203, 0.08);
+}
+
+.intro-hero-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill, 9999px);
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  margin-bottom: 8px;
+}
+
+.intro-hero-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-heading, #1A2836);
+  margin: 0 0 10px;
+  letter-spacing: -0.01em;
+}
+
+.intro-hero-lead {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-primary, #263747);
+  margin: 0;
+}
+
+/* Grid Konsep A & B */
+.intro-concept-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.intro-acid-card {
+  border-top: 4px solid #f5a623 !important;
+}
+
+.intro-base-card {
+  border-top: 4px solid #0284c7 !important;
+}
+
+.theory-sub-explanation {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-secondary, #3d5266);
+  margin: 8px 0 14px;
+}
+
+.intro-compound-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.intro-compound-list li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary, #263747);
+  padding-left: 14px;
+  position: relative;
+}
+
+.intro-compound-list li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: #0284c7;
+  font-weight: bold;
+}
+
+.chem-equation-group {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.equation-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #647b91);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Tabel Karakteristik Umum */
+.table-header-box {
+  margin-bottom: 14px;
+}
+
+.table-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.table-lead-text {
+  font-size: 13.5px;
+  color: var(--text-secondary, #3d5266);
+  margin: 4px 0 0;
+}
+
+.table-note-box {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-md, 8px);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #92400e;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.note-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Lakmus Pills */
+.lakmus-pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.lakmus-pill.lakmus-red {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.lakmus-pill.lakmus-blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+}
+
+/* Subheading Boxes */
+.section-subheading-box {
+  margin-bottom: 18px;
+}
+
+.subheading-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #ecfeff;
+  color: #0e7490;
+  border: 1px solid #a5f3fc;
+  margin-bottom: 6px;
+}
+
+.subheading-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-heading, #1a2836);
+  margin: 0 0 6px;
+}
+
+.subheading-desc {
+  font-size: 14px;
+  color: var(--text-secondary, #3d5266);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Identifikasi & Indikator */
+.intro-everyday-section,
+.intro-identification-section {
+  margin-top: 28px;
+  margin-bottom: 28px;
+}
+
+.indicator-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.indicator-method-card {
+  background: var(--surface-neutral-light, #ffffff);
+  border: 1px solid var(--border-medium, #cbd5e1);
+  border-radius: var(--radius-md, 8px);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+}
+
+.method-num {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #0284c7;
+  background: #e0f2fe;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.indicator-method-card h5 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-heading, #1a2836);
+  margin: 0 0 8px;
+}
+
+.indicator-method-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary, #3d5266);
+  margin: 0;
+}
+
+.table-caption-small {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-heading, #1a2836);
+  margin: 0 0 10px;
+}
+
+/* Kotak Protokol Keselamatan Laboratorium (Safety Alert) */
+.theory-safety-box {
+  margin-top: 22px;
+  background: #fff7ed;
+  border: 2px solid #f97316;
+  border-radius: var(--radius-lg, 12px);
+  padding: 20px 24px;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.12);
+}
+
+.safety-box-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.safety-alert-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.safety-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #9a3412;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.safety-box-content {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #7c2d12;
+}
+
+.safety-box-content p {
+  margin: 0 0 10px;
+}
+
+.safety-box-content p:last-child {
+  margin-bottom: 0;
+}
+
+.safety-conclusion {
+  font-weight: 600;
+  color: #9a3412;
+  padding-top: 8px;
+  border-top: 1px dashed #fdba74;
+}
+
+/* Jembatan Menuju Teori Para Ahli */
+.intro-bridge-card {
+  background: var(--surface-blend-card, linear-gradient(135deg, #FFFDF8 0%, #FFF5DF 45%, #EBF7FD 100%));
+  border: 1px solid var(--surface-blend-border, #CBD5E1);
+  border-radius: var(--radius-lg, 12px);
+  padding: 24px 28px;
+  margin-top: 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 14px rgba(57, 154, 203, 0.08);
+}
+
+.bridge-card-header {
+  margin-bottom: 12px;
+}
+
+.bridge-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+  margin-bottom: 6px;
+}
+
+.bridge-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-heading, #1a2836);
+  margin: 0;
+}
+
+.bridge-card-body p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary, #263747);
+  margin: 0 0 12px;
+}
+
+.bridge-questions-list {
+  padding-left: 20px;
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bridge-questions-list li {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.bridge-theories-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.theory-preview-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border-medium, #cbd5e1);
+  border-radius: var(--radius-md, 8px);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-primary, #263747);
+}
+
+.preview-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #0284c7;
+  background: #e0f2fe;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* Citations & Links */
+.citation-link {
+  color: #0369a1;
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 1px dotted #0369a1;
+  transition: all var(--transition-fast, 0.2s ease);
+}
+
+.citation-link:hover {
+  color: #0284c7;
+  border-bottom-style: solid;
+}
+
+.academic-ref-external-link {
+  color: #0284c7;
+  font-size: 12px;
+  word-break: break-all;
+  text-decoration: underline;
+  margin-left: 4px;
+}
+
+.academic-ref-external-link:hover {
+  color: #0369a1;
+}
+
+.academic-ref-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+/* Responsive adjustments for intro section */
+@media (max-width: 1024px) {
+  .theory-tabs-nav {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .intro-concept-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .theory-tabs-nav {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .indicator-methods-grid {
+    grid-template-columns: 1fr;
+  }
+  .intro-section-hero,
+  .intro-bridge-card,
+  .theory-safety-box {
+    padding: 18px 20px;
+  }
+}
+
 
 @media (max-width: 768px) {
   .inquiry-steps-list {

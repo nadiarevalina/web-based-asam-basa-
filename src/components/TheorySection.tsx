@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AcademicReference, Citation } from './AcademicReference'
 
-type TheoryTabId = 'teori' | 'sifat' | 'kehidupan' | 'netralisasi'
+type TheoryTabId = 'pengantar' | 'teori' | 'sifat' | 'kehidupan' | 'netralisasi'
 
 interface TheoryTabInfo {
   id: TheoryTabId
@@ -10,10 +10,11 @@ interface TheoryTabInfo {
 }
 
 const THEORY_TABS: TheoryTabInfo[] = [
-  { id: 'teori', number: '01', title: '3 Teori Asam-Basa' },
-  { id: 'sifat', number: '02', title: 'Sifat Fisis & Kimia' },
-  { id: 'kehidupan', number: '03', title: 'Aplikasi Sehari-hari' },
-  { id: 'netralisasi', number: '04', title: 'Reaksi Netralisasi' },
+  { id: 'pengantar', number: '01', title: 'Mengenal Asam & Basa Umum' },
+  { id: 'teori', number: '02', title: '3 Teori Para Ahli' },
+  { id: 'sifat', number: '03', title: 'Sifat Fisis & Kimia' },
+  { id: 'kehidupan', number: '04', title: 'Aplikasi Sehari-hari' },
+  { id: 'netralisasi', number: '05', title: 'Reaksi Netralisasi' },
 ]
 
 interface TheoryNextNavProps {
@@ -71,9 +72,24 @@ function TheoryNextNav({ currentTab, onNavigateNext, onBackToList }: TheoryNextN
 }
 
 export function TheorySection() {
-  const [activeTab, setActiveTab] = useState<TheoryTabId>('teori')
+  const [activeTab, setActiveTab] = useState<TheoryTabId>('pengantar')
 
   // Interactive Inquiry Check State for each tab (dengan fallback localStorage)
+  const [quiz0Answer, setQuiz0Answer] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q0_ans') || null
+    } catch {
+      return null
+    }
+  })
+  const [quiz0Submitted, setQuiz0Submitted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q0_sub') === 'true'
+    } catch {
+      return false
+    }
+  })
+
   const [quiz1Answer, setQuiz1Answer] = useState<string | null>(() => {
     try {
       return localStorage.getItem('asb_theory_q1_ans') || null
@@ -133,6 +149,17 @@ export function TheorySection() {
       return false
     }
   })
+
+  const handleAnswerQuiz0 = (key: string) => {
+    setQuiz0Answer(key)
+    setQuiz0Submitted(true)
+    try {
+      localStorage.setItem('asb_theory_q0_ans', key)
+      localStorage.setItem('asb_theory_q0_sub', 'true')
+    } catch {
+      /* ignore storage errors */
+    }
+  }
 
   const handleAnswerQuiz1 = (key: string) => {
     setQuiz1Answer(key)
@@ -195,9 +222,9 @@ export function TheorySection() {
     })
   }
 
-  // Kembali ke awal daftar materi teori
+  // Kembali ke awal daftar materi teori (Tab Pengantar)
   const handleBackToMaterialList = () => {
-    setActiveTab('teori')
+    setActiveTab('pengantar')
     requestAnimationFrame(() => {
       setTimeout(() => {
         const section = document.getElementById('teori-section')
@@ -217,19 +244,31 @@ export function TheorySection() {
       <div className="section-header-left">
         <div className="section-tag-row">
           <span className="section-module-pill">Modul 1 • Tahap 2 Inkuiri</span>
-          <span className="section-topic-pill">Merumuskan Masalah & Eksplorasi Konseptual</span>
+          <span className="section-topic-pill">Merumuskan Masalah &amp; Eksplorasi Konseptual</span>
         </div>
         <h2 id="teori-heading" className="section-title">
           Mengenal Asam, Basa, dan Karakteristiknya
         </h2>
         <p className="section-description">
-          Pahami evolusi pemikiran para kimiawan dalam mendefinisikan asam dan basa,
-          pelajari sifat fisis-kimia larutan, serta eksplorasi peran krusialnya dalam kehidupan sehari-hari melalui penyelidikan ilmiah terbimbing.
+          Awali pemahaman dengan mengenali hakikat asam dan basa secara umum, sebelum mendalami evolusi pemikiran para kimiawan (Arrhenius, Brønsted–Lowry, Lewis), sifat fisis-kimia larutan, serta perannya dalam kehidupan sehari-hari melalui penyelidikan ilmiah terbimbing.
         </p>
       </div>
 
-      {/* Interactive Tabs */}
+      {/* Interactive Tabs (5 Bagian Pembelajaran Terstruktur) */}
       <div className="theory-tabs-nav" role="tablist" aria-label="Tab Materi Teori">
+        <button
+          type="button"
+          role="tab"
+          id="tab-btn-pengantar"
+          aria-selected={activeTab === 'pengantar'}
+          aria-controls="tabpanel-pengantar"
+          className={`theory-tab-btn ${activeTab === 'pengantar' ? 'active' : ''}`}
+          onClick={() => setActiveTab('pengantar')}
+        >
+          <span className="tab-btn-num">01</span>
+          <span className="tab-btn-title">Mengenal Asam &amp; Basa Umum</span>
+        </button>
+
         <button
           type="button"
           role="tab"
@@ -239,8 +278,8 @@ export function TheorySection() {
           className={`theory-tab-btn ${activeTab === 'teori' ? 'active' : ''}`}
           onClick={() => setActiveTab('teori')}
         >
-          <span className="tab-btn-num">01</span>
-          <span className="tab-btn-title">3 Teori Asam-Basa</span>
+          <span className="tab-btn-num">02</span>
+          <span className="tab-btn-title">3 Teori Para Ahli</span>
         </button>
 
         <button
@@ -252,8 +291,8 @@ export function TheorySection() {
           className={`theory-tab-btn ${activeTab === 'sifat' ? 'active' : ''}`}
           onClick={() => setActiveTab('sifat')}
         >
-          <span className="tab-btn-num">02</span>
-          <span className="tab-btn-title">Sifat Fisis & Kimia</span>
+          <span className="tab-btn-num">03</span>
+          <span className="tab-btn-title">Sifat Fisis &amp; Kimia</span>
         </button>
 
         <button
@@ -265,7 +304,7 @@ export function TheorySection() {
           className={`theory-tab-btn ${activeTab === 'kehidupan' ? 'active' : ''}`}
           onClick={() => setActiveTab('kehidupan')}
         >
-          <span className="tab-btn-num">03</span>
+          <span className="tab-btn-num">04</span>
           <span className="tab-btn-title">Aplikasi Sehari-hari</span>
         </button>
 
@@ -278,14 +317,506 @@ export function TheorySection() {
           className={`theory-tab-btn ${activeTab === 'netralisasi' ? 'active' : ''}`}
           onClick={() => setActiveTab('netralisasi')}
         >
-          <span className="tab-btn-num">04</span>
+          <span className="tab-btn-num">05</span>
           <span className="tab-btn-title">Reaksi Netralisasi</span>
         </button>
       </div>
 
       {/* Tab Panels */}
       <div className="theory-tab-content">
-        {/* Tab 1: 3 Teori Asam Basa */}
+        {/* Tab 1: Mengenal Asam dan Basa Secara Umum */}
+        {activeTab === 'pengantar' && (
+          <div
+            id="tabpanel-pengantar"
+            role="tabpanel"
+            aria-labelledby="tab-btn-pengantar"
+            className="theory-panel"
+          >
+            {/* Header Pengantar */}
+            <div className="intro-section-hero">
+              <span className="intro-hero-badge">Penyelidikan Konsep Awal</span>
+              <h3 className="intro-hero-title">Mengenal Asam dan Basa Secara Umum</h3>
+              <p className="intro-hero-lead">
+                Sebelum menelaah evolusi teori asam-basa menurut para ahli kimia, penting bagi kita untuk memahami terlebih dahulu pengertian, karakteristik pembeda, contoh zat nyata, serta cara sederhana membedakan larutan asam dan basa dalam kehidupan sehari-hari <Citation source="openstax" narrative />.
+              </p>
+            </div>
+
+            {/* Bagian A & B: Pengertian Asam & Basa Secara Umum */}
+            <div className="intro-concept-grid">
+              {/* Card Pengertian Asam */}
+              <div className="theory-detail-card intro-acid-card">
+                <div className="theory-card-header">
+                  <span className="theory-year">Definisi Konseptual</span>
+                  <h3 className="theory-card-title">A. Pengertian Asam Secara Umum</h3>
+                  <span className="theory-badge-keyword">Ion Hidronium (H₃O⁺)</span>
+                </div>
+                <div className="theory-card-body">
+                  <p className="theory-explanation">
+                    Dalam konteks larutan berpelarut air, <strong>asam</strong> didefinisikan sebagai zat yang memiliki karakteristik menghasilkan atau meningkatkan konsentrasi ion hidronium (<code>H₃O⁺</code>) <Citation source="openstax" /> <Citation source="purdue" />.
+                  </p>
+                  <p className="theory-sub-explanation">
+                    Secara sederhana, ketika molekul asam dilarutkan ke dalam air, ia melepaskan partikel ion hidrogen (<code>H⁺</code>). Karena ion <code>H⁺</code> berupa proton tunggal bermuatan positif tinggi yang sangat tidak stabil sendirian, partikel ini segera terikat pada pasangan elektron bebas molekul air (<code>H₂O</code>) membentuk ion hidronium (<code>H₃O⁺</code>). Keberadaan ion <code>H₃O⁺</code> inilah yang secara langsung menentukan derajat keasaman, memicu rasa masam pada bahan makanan, dan mengubah warna zat indikator <Citation source="libretexts" />.
+                  </p>
+
+                  <div className="theory-definition-box acid-def">
+                    <strong>Contoh Senyawa Asam dalam Sains &amp; Kehidupan:</strong>
+                    <ul className="intro-compound-list">
+                      <li>
+                        <strong>Asam Klorida (<code>HCl</code>):</strong> Asam mineral kuat yang secara alami diproduksi di lambung manusia untuk mengaktifkan enzim pencernaan dan membunuh mikroorganisme berbahaya <Citation source="chang" />.
+                      </li>
+                      <li>
+                        <strong>Asam Asetat (<code>CH₃COOH</code>):</strong> Asam organik lemah yang memberikan cita rasa masam dan aroma tajam pada cuka dapur (kadar 4–8%) <Citation source="purdue" />.
+                      </li>
+                      <li>
+                        <strong>Asam Sitrat (<code>C₆H₈O₇</code>):</strong> Asam organik triprotik alami yang banyak terkandung pada buah jeruk, lemon, dan limau <Citation source="libretexts" />.
+                      </li>
+                      <li>
+                        <strong>Asam Askorbat (Vitamin C / <code>C₆H₈O₆</code>):</strong> Asam organik esensial yang bertindak sebagai antioksidan alami penunjang sistem kekebalan tubuh.
+                      </li>
+                    </ul>
+                    <div className="chem-equation-group">
+                      <span className="equation-label">Persamaan Reaksi Ionisasi Asam dalam Air:</span>
+                      <div className="chem-equation">
+                        HCl(aq) + H₂O(l) → H₃O⁺(aq) + Cl⁻(aq)
+                      </div>
+                      <div className="chem-equation">
+                        CH₃COOH(aq) + H₂O(l) ⇌ H₃O⁺(aq) + CH₃COO⁻(aq)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Pengertian Basa */}
+              <div className="theory-detail-card intro-base-card">
+                <div className="theory-card-header">
+                  <span className="theory-year">Definisi Konseptual</span>
+                  <h3 className="theory-card-title">B. Pengertian Basa Secara Umum</h3>
+                  <span className="theory-badge-keyword">Ion Hidroksida (OH⁻)</span>
+                </div>
+                <div className="theory-card-body">
+                  <p className="theory-explanation">
+                    <strong>Basa</strong> merupakan zat yang memiliki karakteristik meningkatkan konsentrasi ion hidroksida (<code>OH⁻</code>) dalam larutan air atau memiliki kemampuan untuk menerima/menarik proton (<code>H⁺</code>), bergantung pada konteks reaksi kimianya <Citation source="openstax" /> <Citation source="purdue" />.
+                  </p>
+                  <p className="theory-sub-explanation">
+                    Dalam pemahaman siswa kelas XI, larutan basa umumnya memiliki rasa pahit dan terasa licin saat disentuh dengan jari (akibat reaksi saponifikasi dengan lapisan lipid/minyak alami pada kulit). Di dalam medium air, basa dapat terionisasi langsung melepaskan ion <code>OH⁻</code> bebas atau bertindak menarik proton dari molekul air sehingga meningkatkan jumlah ion hidroksida di dalam larutan <Citation source="libretexts" />.
+                  </p>
+
+                  <div className="theory-definition-box base-def">
+                    <strong>Contoh Senyawa Basa dalam Sains &amp; Kehidupan:</strong>
+                    <ul className="intro-compound-list">
+                      <li>
+                        <strong>Natrium Hidroksida (<code>NaOH</code>):</strong> Dikenal luas sebagai soda api, basa kuat yang digunakan dalam pembuatan sabun batang dan pelarut sumbatan pipa <Citation source="chang" />.
+                      </li>
+                      <li>
+                        <strong>Kalium Hidroksida (<code>KOH</code>):</strong> Basa kuat yang digunakan pada produksi sabun cair dan larutan elektrolit baterai alkalin.
+                      </li>
+                      <li>
+                        <strong>Amonia (<code>NH₃</code>):</strong> Basa gas berbau menyengat yang mudah larut dalam air membentuk larutan basa lemah, digunakan pada pembersih kaca dan pupuk tanaman <Citation source="openstax" />.
+                      </li>
+                      <li>
+                        <strong>Magnesium Hidroksida (<code>Mg(OH)₂</code>):</strong> Basa anorganik yang sukar larut dalam air sehingga aman diminum sebagai suspensi obat antasida (maag) untuk menetralkan asam lambung <Citation source="purdue" />.
+                      </li>
+                    </ul>
+                    <div className="chem-equation-group">
+                      <span className="equation-label">Persamaan Reaksi Pembentukan Basa dalam Air:</span>
+                      <div className="chem-equation">
+                        NaOH(s) → Na⁺(aq) + OH⁻(aq)
+                      </div>
+                      <div className="chem-equation">
+                        NH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bagian C: Karakteristik Umum Asam dan Basa */}
+            <div className="theory-summary-table-wrap">
+              <div className="table-header-box">
+                <span className="table-badge">Tabel Karakteristik</span>
+                <h4 className="table-caption">C. Perbandingan Sifat Umum Larutan Asam, Netral, dan Basa</h4>
+                <p className="table-lead-text">
+                  Karakteristik komparatif larutan asam, netral, dan basa pada kondisi standar laboratorium (suhu 25°C, tekanan 1 atm) <Citation source="purdue" />:
+                </p>
+              </div>
+              <div className="table-responsive">
+                <table className="chem-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ width: '22%' }}>Parameter Uji</th>
+                      <th scope="col" style={{ width: '26%' }}>Larutan Asam</th>
+                      <th scope="col" style={{ width: '26%' }}>Larutan Netral</th>
+                      <th scope="col" style={{ width: '26%' }}>Larutan Basa</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Nilai pH (Kondisi 25°C)</strong></td>
+                      <td><code>pH &lt; 7</code> (semakin kecil nilainya, keasaman makin kuat)</td>
+                      <td><code>pH = 7</code> (tepat seimbang)</td>
+                      <td><code>pH &gt; 7</code> (semakin besar nilainya, kebasaan makin kuat)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Partikel Penentu Sifat</strong></td>
+                      <td>Menghasilkan ion <code>H₃O⁺</code> (<code>[H₃O⁺] &gt; [OH⁻]</code>)</td>
+                      <td>Jumlah seimbang: <code>[H₃O⁺] = [OH⁻] = 10⁻⁷ M</code></td>
+                      <td>Meningkatkan ion <code>OH⁻</code> (<code>[OH⁻] &gt; [H₃O⁺]</code>) atau akseptor proton</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Kertas Lakmus Biru</strong></td>
+                      <td><span className="lakmus-pill lakmus-red">Berubah jadi Merah</span></td>
+                      <td><span className="lakmus-pill lakmus-blue">Tetap Berwarna Biru</span></td>
+                      <td><span className="lakmus-pill lakmus-blue">Tetap Berwarna Biru</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Kertas Lakmus Merah</strong></td>
+                      <td><span className="lakmus-pill lakmus-red">Tetap Berwarna Merah</span></td>
+                      <td><span className="lakmus-pill lakmus-red">Tetap Berwarna Merah</span></td>
+                      <td><span className="lakmus-pill lakmus-blue">Berubah jadi Biru</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Rasa (Bahan Pangan/Makanan)</strong></td>
+                      <td>Masam segar (contoh: sari buah, cuka)</td>
+                      <td>Tawar / netral (air minum murni)</td>
+                      <td>Pahit (hanya dicicipi pada bahan makanan)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Tekstur Sentuhan Kulit</strong></td>
+                      <td>Dapat terasa perih / menyengat jika pekat</td>
+                      <td>Biasa seperti air</td>
+                      <td>Terasa licin seperti sabun (efek saponifikasi)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Reaksi dengan Logam Aktif (Zn, Mg)</strong></td>
+                      <td>Bersifat korosif; melepaskan gas hidrogen (<code>H₂↑</code>)</td>
+                      <td>Tidak mengalami reaksi</td>
+                      <td>Sebagian besar tidak bereaksi</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Reaksi dengan Garam Karbonat</strong></td>
+                      <td>Menghasilkan buih gas karbon dioksida (<code>CO₂↑</code>)</td>
+                      <td>Tidak bereaksi</td>
+                      <td>Tidak bereaksi</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="table-note-box">
+                <span className="note-icon" aria-hidden="true">💡</span>
+                <span>
+                  <strong>Konsep Fundamental Larutan Netral:</strong> Pada suhu 25°C, air murni mengalami ionisasi mandiri (autoionisasi) membentuk ion <code>H₃O⁺</code> dan <code>OH⁻</code> dalam konsentrasi yang sama persis: <code>[H₃O⁺] = [OH⁻] = 1.0 × 10⁻⁷ M</code> dengan nilai <code>Kw = 1.0 × 10⁻¹⁴</code>. Karena konsentrasi kedua ion seimbang, larutan netral memiliki nilai <code>pH = -log(10⁻⁷) = 7</code> <Citation source="chang" />.
+                </span>
+              </div>
+            </div>
+
+            {/* Bagian D: Asam dan Basa dalam Kehidupan Sehari-hari */}
+            <div className="intro-everyday-section">
+              <div className="section-subheading-box">
+                <span className="subheading-tag">Aplikasi Kontekstual</span>
+                <h4 className="subheading-title">D. Asam dan Basa dalam Kehidupan Sehari-hari</h4>
+                <p className="subheading-desc">
+                  Zat asam dan basa sangat dekat dengan aktivitas harian siswa, mulai dari bahan makanan bergizi hingga produk perawatan dan kesehatan <Citation source="libretexts" />:
+                </p>
+              </div>
+
+              <div className="everyday-grid">
+                {/* Asam 1 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🍋</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type acid">Asam Alami Buah</span>
+                    <h4>Jeruk, Lemon, dan Limau</h4>
+                    <p>
+                      Mengandung <strong>asam sitrat</strong> dan <strong>asam askorbat (vitamin C)</strong>. Memberikan rasa masam alami yang segar, membantu penyerapan mineral zat besi, serta menjadi antioksidan alami penangkal radikal bebas.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Asam 2 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🥗</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type acid">Asam Masakan</span>
+                    <h4>Cuka Dapur</h4>
+                    <p>
+                      Merupakan larutan encer <strong>asam asetat (CH₃COOH)</strong> berkadar 4–8%. Berfungsi sebagai penambah cita rasa masam pada acar dan saus, serta menghambat pertumbuhan mikroba pembusuk makanan.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Asam 3 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🥛</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type acid">Asam Hasil Fermentasi</span>
+                    <h4>Yoghurt &amp; Susu Fermentasi</h4>
+                    <p>
+                      Mengandung <strong>asam laktat</strong> yang diproduksi oleh bakteri asam laktat (seperti <em>Lactobacillus</em>) dari gula laktosa, menghasilkan tekstur kental yang lembut dan rasa asam yang menyegarkan.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Asam 4 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">💊</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type acid">Asam Suplemen Kesehatan</span>
+                    <h4>Vitamin C (Asam Askorbat)</h4>
+                    <p>
+                      Senyawa <strong>asam askorbat (C₆H₈O₆)</strong> murni yang berkhasiat menjaga kesehatan gusi, mempercepat penyembuhan luka, serta merawat elastisitas jaringan kolagen tubuh.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Basa 1 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🧼</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type base">Basa Pembersih</span>
+                    <h4>Air Sabun Mandi &amp; Detergen</h4>
+                    <p>
+                      Mengandung garam natrium/kalium dari asam lemak yang dihasilkan dari reaksi saponifikasi basa kuat. Bersifat basa (pH 8–10) yang sangat efektif mengemulsi kotoran minyak dan lemak.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Basa 2 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🧁</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type base">Garam Basa Lemah</span>
+                    <h4>Larutan Soda Kue (Baking Soda)</h4>
+                    <p>
+                      Tersusun atas <strong>natrium bikarbonat (NaHCO₃)</strong>. Larutannya bersifat basa lemah (pH ~8.3), bereaksi dengan asam adonan melepaskan gas CO₂ yang membuat kue mengembang lembut.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Basa 3 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🪟</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type base">Basa Rumah Tangga</span>
+                    <h4>Pembersih Kaca Rumah Tangga</h4>
+                    <p>
+                      Banyak produk pembersih kaca memanfaatkan larutan <strong>amonia (NH₃)</strong> encer. Karakteristik basanya mampu mengangkat noda minyak dan debu tanpa meninggalkan residu bercak pada kaca.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Basa 4 */}
+                <div className="everyday-card">
+                  <div className="everyday-icon">🩺</div>
+                  <div className="everyday-content">
+                    <span className="everyday-type base">Basa Farmasi Medis</span>
+                    <h4>Obat Antasida (Pereda Maag)</h4>
+                    <p>
+                      Mengandung suspensi <strong>magnesium hidroksida [Mg(OH)₂]</strong> dan <strong>aluminium hidroksida [Al(OH)₃]</strong> yang bekerja menetralkan kelebihan asam klorida lambung secara aman.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bagian E: Cara Mengidentifikasi Asam dan Basa */}
+            <div className="intro-identification-section">
+              <div className="section-subheading-box">
+                <span className="subheading-tag">Metode Pengujian Ilmiah</span>
+                <h4 className="subheading-title">E. Cara Mengidentifikasi Larutan Asam dan Basa</h4>
+                <p className="subheading-desc">
+                  Untuk menentukan sifat asam atau basa suatu larutan secara ilmiah, objektif, dan aman di laboratorium, digunakan berbagai jenis indikator asam-basa <Citation source="purdue" narrative />:
+                </p>
+              </div>
+
+              <div className="indicator-methods-grid">
+                <div className="indicator-method-card">
+                  <span className="method-num">01</span>
+                  <h5>Kertas Lakmus (Litmus Paper)</h5>
+                  <p>
+                    Indikator kertas praktis berbahan pigmen lumut kerak (<em>lichen</em>). Terdiri atas <strong>Lakmus Merah</strong> dan <strong>Lakmus Biru</strong>. Sangat cepat untuk menentukan sifat asam, netral, atau basa secara kualitatif.
+                  </p>
+                </div>
+
+                <div className="indicator-method-card">
+                  <span className="method-num">02</span>
+                  <h5>Indikator Universal</h5>
+                  <p>
+                    Kombinasi larutan zat warna sintetis yang memberikan spektrum warna berbeda untuk setiap tingkatan nilai pH (skala 0 sampai 14), memungkinkan penaksiran nilai pH secara semikuantitatif.
+                  </p>
+                </div>
+
+                <div className="indicator-method-card">
+                  <span className="method-num">03</span>
+                  <h5>Indikator Alami Tumbuhan</h5>
+                  <p>
+                    Ekstrak tumbuhan nabati yang memiliki pigmen sensitif terhadap konsentrasi proton, seperti <strong>ekstrak kubis ungu (kol ungu)</strong> kaya <em>antosianin</em> dan <strong>ekstrak kunyit</strong> kaya <em>kurkumin</em>.
+                  </p>
+                </div>
+              </div>
+
+              {/* Tabel Perubahan Warna Indikator */}
+              <div className="theory-summary-table-wrap">
+                <h5 className="table-caption-small">Tabel Perubahan Warna Indikator pada Larutan Asam, Netral, dan Basa</h5>
+                <div className="table-responsive">
+                  <table className="chem-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" style={{ width: '28%' }}>Jenis Indikator</th>
+                        <th scope="col" style={{ width: '24%' }}>Warna pada Larutan Asam</th>
+                        <th scope="col" style={{ width: '24%' }}>Warna pada Larutan Netral</th>
+                        <th scope="col" style={{ width: '24%' }}>Warna pada Larutan Basa</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>Kertas Lakmus Merah</strong></td>
+                        <td><span className="lakmus-pill lakmus-red">Merah</span></td>
+                        <td><span className="lakmus-pill lakmus-red">Merah</span></td>
+                        <td><span className="lakmus-pill lakmus-blue">Biru</span></td>
+                      </tr>
+                      <tr>
+                        <td><strong>Kertas Lakmus Biru</strong></td>
+                        <td><span className="lakmus-pill lakmus-red">Merah</span></td>
+                        <td><span className="lakmus-pill lakmus-blue">Biru</span></td>
+                        <td><span className="lakmus-pill lakmus-blue">Biru</span></td>
+                      </tr>
+                      <tr>
+                        <td><strong>Indikator Universal</strong></td>
+                        <td>Merah, Jingga, Kuning (pH 0–6)</td>
+                        <td>Hijau (pH 7)</td>
+                        <td>Biru, Nila, Ungu (pH 8–14)</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Ekstrak Kubis Ungu (Kol Ungu)</strong></td>
+                        <td>Merah / Merah Muda Terang</td>
+                        <td>Ungu Alami</td>
+                        <td>Hijau hingga Kuning Pucat</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Ekstrak Kunyit (Kurkumin)</strong></td>
+                        <td>Kuning Cerah</td>
+                        <td>Kuning Alami</td>
+                        <td>Merah Kecokelatan (Karat)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Kotak Peringatan Keselamatan Laboratorium */}
+              <div className="theory-safety-box">
+                <div className="safety-box-header">
+                  <span className="safety-alert-icon" aria-hidden="true">⚠️</span>
+                  <h4 className="safety-title">PERINGATAN KESELAMATAN LABORATORIUM</h4>
+                </div>
+                <div className="safety-box-content">
+                  <p>
+                    <strong>DILARANG KERAS MENCICIPI ATAU MENYENTUH ZAT KIMIA LABORATORIUM SECARA LANGSUNG!</strong>
+                  </p>
+                  <p>
+                    Meskipun beberapa asam dan basa yang biasa kita konsumsi (seperti air jeruk, cuka dapur, atau obat maag) aman di dalam makanan, sebagian besar zat asam dan basa yang digunakan dalam laboratorium sains dan industri (seperti asam sulfat pekat <code>H₂SO₄</code>, asam klorida pekat <code>HCl</code>, maupun pelet natrium hidroksida padat <code>NaOH</code>) bersifat <strong>sangat korosif, kaustik agresif, dan beracun</strong>. Kontak langsung pada kulit dapat merusak jaringan sel dalam hitungan detik dan menimbulkan luka bakar kimiawi permanen.
+                  </p>
+                  <p className="safety-conclusion">
+                    Oleh karena itu, pengujian sifat asam-basa harus selalu dilakukan secara objektif menggunakan <strong>indikator ilmiah terstandar</strong> dengan mengenakan alat pelindung diri lengkap (jas laboratorium, kacamata goggle, dan sarung tangan pelindung).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bagian F: Hubungan Materi Pengantar dengan Teori Asam-Basa */}
+            <div className="intro-bridge-card">
+              <div className="bridge-card-header">
+                <span className="bridge-badge">Jembatan Menuju Teori Ilmiah</span>
+                <h4 className="bridge-title">F. Hubungan Materi Pengantar dengan Teori Asam-Basa</h4>
+              </div>
+              <div className="bridge-card-body">
+                <p>
+                  Pengertian umum asam dan basa yang telah kita pelajari di atas memberikan pemahaman empiris yang sangat berguna tentang bagaimana zat asam dan basa berperilaku dalam larutan air. Namun, para ilmuwan kimia menyadari bahwa definisi umum tersebut memiliki keterbatasan yang belum terjawab <Citation source="openstax" narrative />:
+                </p>
+                <ul className="bridge-questions-list">
+                  <li>
+                    <em>Mengapa gas amonia (<code>NH₃</code>) bersifat basa padahal strukturnya sama sekali tidak memiliki ion hidroksida (<code>OH⁻</code>)?</em>
+                  </li>
+                  <li>
+                    <em>Dapatkah reaksi asam-basa terjadi di luar pelarut air, misalnya pada fase gas atau pelarut organik non-polar?</em>
+                  </li>
+                  <li>
+                    <em>Mengapa senyawa seperti boron trifluorida (<code>BF₃</code>) mampu bereaksi seperti asam padahal tidak memiliki atom hidrogen sama sekali?</em>
+                  </li>
+                </ul>
+                <p className="bridge-conclusion-text">
+                  Keterbatasan inilah yang mendorong para kimiawan merumuskan teori-teori ilmiah yang lebih mendalam:
+                </p>
+                <div className="bridge-theories-preview">
+                  <div className="theory-preview-pill">
+                    <span className="preview-num">01</span>
+                    <strong>Teori Svante Arrhenius (1884):</strong> Pembentukan ion <code>H⁺</code> dan <code>OH⁻</code> dalam pelarut air.
+                  </div>
+                  <div className="theory-preview-pill">
+                    <span className="preview-num">02</span>
+                    <strong>Teori Brønsted–Lowry (1923):</strong> Mekanisme transfer proton (donor &amp; akseptor ion <code>H⁺</code>).
+                  </div>
+                  <div className="theory-preview-pill">
+                    <span className="preview-num">03</span>
+                    <strong>Teori Gilbert N. Lewis (1923):</strong> Serah-terima pasangan elektron bebas (PEB) pada ikatan kovalen koordinasi.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Uji Pemahaman Inkuiri Pengantar */}
+            <div className="theory-check-box">
+              <div className="check-box-header">
+                <span className="check-box-badge">Uji Nalar Inkuiri</span>
+                <h4 className="check-box-title">Pemantik Pengantar: Identifikasi Sifat Larutan &amp; Ion</h4>
+              </div>
+              <p className="check-question-text">
+                Di laboratorium kimia, seorang siswa menguji larutan X yang tidak berwarna. Larutan tersebut mengubah kertas lakmus biru menjadi merah, menghasilkan gelembung gas saat direaksikan dengan lempeng seng (Zn), dan meningkatkan konsentrasi ion hidronium (<code>H₃O⁺</code>) dalam air. Berdasarkan karakteristik umum tersebut, zat X tergolong sebagai...
+              </p>
+              <div className="check-options-list">
+                {[
+                  { key: 'A', text: 'Larutan Basa Kuat (seperti NaOH)' },
+                  { key: 'B', text: 'Larutan Asam (seperti HCl)' },
+                  { key: 'C', text: 'Larutan Netral Murni (seperti akuades)' },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`check-option-item ${quiz0Answer === opt.key ? 'selected' : ''}`}
+                    onClick={() => handleAnswerQuiz0(opt.key)}
+                  >
+                    <strong>{opt.key}.</strong>
+                    <span>{opt.text}</span>
+                  </button>
+                ))}
+              </div>
+              {quiz0Submitted && (
+                <div className={`check-feedback-box ${quiz0Answer === 'B' ? 'correct' : 'incorrect'}`}>
+                  {quiz0Answer === 'B' ? (
+                    <div>
+                      <strong>✓ Analisis Tepat Sekali!</strong> Karakteristik menghasilkan ion <code>H₃O⁺</code>, memerahkan kertas lakmus biru, dan bereaksi dengan logam aktif melepaskan gas hidrogen (<code>H₂↑</code>) merupakan sifat khas dari <strong>larutan asam</strong>.
+                    </div>
+                  ) : (
+                    <div>
+                      <strong>Perlu Refleksi:</strong> Perhatikan efek pada lakmus biru yang berubah menjadi merah serta pembentukan ion <code>H₃O⁺</code> dalam air. Karakteristik ini membuktikan bahwa larutan bersifat asam. Jawaban yang tepat adalah <strong>B</strong>.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Tombol Navigasi ke Materi Teori Berikutnya (3 Teori Para Ahli) */}
+            <TheoryNextNav
+              currentTab="pengantar"
+              onNavigateNext={handleNavigateNext}
+              onBackToList={handleBackToMaterialList}
+            />
+          </div>
+        )}
+
+        {/* Tab 2: 3 Teori Para Ahli */}
         {activeTab === 'teori' && (
           <div
             id="tabpanel-teori"
@@ -847,8 +1378,14 @@ export function TheorySection() {
 
       {/* Bagian Sumber Referensi Akademik Modul 1 */}
       <AcademicReference
-        topic="Modul 1: Konsep Asam Basa, Sifat Larutan, dan Netralisasi"
+        topic="Modul 1: Pengantar Asam-Basa Umum, 3 Teori Para Ahli, Sifat Larutan, dan Netralisasi"
         relevantConcepts={[
+          'Pengertian Asam Umum: pembentukan dan peningkatan ion hidronium (H₃O⁺) dalam larutan air',
+          'Pengertian Basa Umum: peningkatan ion hidroksida (OH⁻) dan kemampuan menerima proton (H⁺)',
+          'Karakteristik komparatif larutan asam, netral, dan basa serta konsep pH standar pada 25°C',
+          'Aplikasi kontekstual zat asam dan basa dalam kehidupan sehari-hari (makanan, pembersih, dan farmasi)',
+          'Metode identifikasi ilmiah menggunakan kertas lakmus, indikator universal, dan ekstrak alami (kubis ungu & kunyit)',
+          'Protokol keselamatan laboratorium: larangan mencicipi dan menyentuh zat kimia secara langsung',
           'Definisi Asam-Basa Arrhenius: pembentukan ion H⁺ (H₃O⁺) dan OH⁻ dalam pelarut air',
           'Definisi Asam-Basa Brønsted–Lowry: mekanisme donor dan akseptor proton serta pasangan asam-basa konjugasi',
           'Definisi Asam-Basa Lewis: akseptor dan donor pasangan elektron bebas (PEB) pada ikatan kovalen koordinasi',
@@ -858,7 +1395,7 @@ export function TheorySection() {
           'Mekanisme reaksi netralisasi dan perumusan persamaan reaksi ion bersih (H⁺ + OH⁻ → H₂O)',
           'Prinsip titrasi volumetri asam-basa dan penentuan titik ekivalen',
         ]}
-        boundaryNotes="Aplikasi kontekstual praktis (seperti pengapuran tanah masam dan reaksi netralisasi antasida) merupakan contoh pengayaan materi berbasis prinsip netralisasi asam-basa."
+        boundaryNotes="Aplikasi kontekstual praktis (seperti pengapuran tanah masam dan reaksi netralisasi antasida) serta identifikasi indikator alami merupakan pengayaan berbasis prinsip asam-basa."
       />
     </section>
   )
