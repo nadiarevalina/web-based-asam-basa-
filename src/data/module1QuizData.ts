@@ -25,11 +25,26 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     question:
       'Berdasarkan reaksi kesetimbangan tersebut, spesi yang bertindak sebagai basa Brønsted–Lowry beserta pasangan asam konjugasinya secara berturut-turut adalah...',
     options: [
-      { key: 'A', text: 'H₂SO₄ dan HSO₄⁻' },
-      { key: 'B', text: 'HF dan H₂F⁺' },
-      { key: 'C', text: 'HF dan HSO₄⁻' },
-      { key: 'D', text: 'H₂SO₄ dan H₂F⁺' },
-      { key: 'E', text: 'H₂F⁺ dan HF' },
+      {
+        key: 'A',
+        text: 'Spesi H₂SO₄ bertindak sebagai basa dan HSO₄⁻ sebagai asam konjugasi.',
+      },
+      {
+        key: 'B',
+        text: 'Spesi HF bertindak sebagai basa dan H₂F⁺ sebagai asam konjugasi.',
+      },
+      {
+        key: 'C',
+        text: 'Spesi HF bertindak sebagai basa dan HSO₄⁻ sebagai asam konjugasi.',
+      },
+      {
+        key: 'D',
+        text: 'Spesi H₂SO₄ bertindak sebagai basa dan H₂F⁺ sebagai asam konjugasi.',
+      },
+      {
+        key: 'E',
+        text: 'Spesi H₂F⁺ bertindak sebagai basa dan HF sebagai asam konjugasi.',
+      },
     ],
     correctAnswer: 'B',
     explanation:
@@ -59,23 +74,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Gas Cl₂ dari oksidasi ion klorida dan gas CO dari pembakaran tidak sempurna kalsium',
+        text: 'Gas Cl₂ dari oksidasi ion klorida dan gas CO dari peruraian garam kalsium.',
       },
       {
         key: 'B',
-        text: 'Gas H₂ dari reduksi ion hidrogen oleh seng dan gas CO₂ dari dekomposisi asam karbonat',
+        text: 'Gas H₂ dari reduksi ion hidrogen dan gas CO₂ dari dekomposisi ion karbonat.',
       },
       {
         key: 'C',
-        text: 'Gas O₂ dari elektrolisis pelarut air dan gas CH₄ dari penguraian gugus asetat',
+        text: 'Gas O₂ dari pemecahan molekul air dan gas CH₄ dari peruraian asam asetat.',
       },
       {
         key: 'D',
-        text: 'Gas H₂O fasa uap dan gas SO₂ dari reduksi asam mineral klorida',
+        text: 'Gas Cl₂ dari reduksi asam mineral dan gas SO₂ dari penguraian ion klorida.',
       },
       {
         key: 'E',
-        text: 'Gas CO₂ dari reaksi logam aktif dan gas H₂ dari batuan kapur karbonat',
+        text: 'Gas CO₂ dari reduksi seng logam dan gas H₂ dari dekomposisi batu pualam.',
       },
     ],
     correctAnswer: 'B',
@@ -106,23 +121,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Mg(OH)₂(s) + 2HCl(aq) → MgCl₂(aq) + 2H₂O(l); Mg(OH)₂ adalah basa sukar larut sehingga aman bagi dinding lambung dan tidak memicu sifat kaustik yang merusak jaringan',
+        text: 'Mg(OH)₂(s) + 2HCl(aq) → MgCl₂(aq) + 2H₂O(l), karena Mg(OH)₂ sukar larut sehingga bekerja aman tanpa efek kaustik merusak lambung.',
       },
       {
         key: 'B',
-        text: 'Mg(OH)₂(s) + HCl(aq) → MgCl(aq) + H₂O(l); Mg(OH)₂ membentuk gas klorin aktif yang membasmi bakteri lambung',
+        text: 'Mg(OH)₂(s) + HCl(aq) → MgCl(aq) + H₂O(l), karena Mg(OH)₂ melepaskan gas klorin aktif yang mampu membasmi bakteri di lambung.',
       },
       {
         key: 'C',
-        text: 'MgOH(aq) + HCl(aq) → MgCl(aq) + H₂O(l); NaOH bereaksi terlalu lambat sehingga kurang efektif menetralkan asam lambung',
+        text: 'Mg(OH)₂(s) + 2HCl(aq) → MgCl₂(aq) + 2H₂O(l), karena NaOH bereaksi terlalu lambat dalam menetralkan kelebihan asam klorida lambung.',
       },
       {
         key: 'D',
-        text: 'Mg(OH)₂(s) + 2HCl(aq) → MgH₂(s) + Cl₂O(g); Mg(OH)₂ bekerja dengan mengikat kelebihan air dalam lambung',
+        text: 'Mg(OH)₂(s) + 2HCl(aq) → MgH₂(s) + Cl₂O(g), karena Mg(OH)₂ mengikat molekul air bebas untuk menurunkan volume cairan getah lambung.',
       },
       {
         key: 'E',
-        text: '2Mg(OH)₂(s) + HCl(aq) → Mg₂Cl(aq) + 2H₂O₂(aq); NaOH tidak dapat bereaksi dengan asam klorida lambung',
+        text: '2Mg(OH)₂(s) + HCl(aq) → Mg₂Cl(aq) + 2H₂O₂(aq), karena NaOH tidak mampu mengikat ion hidrogen dari larutan asam klorida lambung.',
       },
     ],
     correctAnswer: 'A',
@@ -132,9 +147,9 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
       'Persamaan reaksi setara adalah Mg(OH)₂ + 2HCl → MgCl₂ + 2H₂O, dan sifat kelarutannya yang rendah menjadikan Mg(OH)₂ aman sebagai antasida lambung tanpa efek kaustik.',
     distractorExplanations: {
       B: 'Rumus senyawa magnesium klorida adalah MgCl₂ (bukan MgCl), dan reaksi netralisasi sama sekali tidak menghasilkan gas klorin beracun.',
-      C: 'Rumus kimia MgOH keliru karena magnesium bermuatan +2 (Mg²⁺), dan pernyataan tentang NaOH bereaksi lambat keliru karena basa kuat bereaksi sangat cepat dan kaustik berbahaya.',
-      D: 'Reaksi netralisasi menghasilkan garam dan air, bukan magnesium hidrida (MgH₂) atau gas diklorin monoksida (Cl₂O).',
-      E: 'Reaksi netralisasi tidak menghasilkan hidrogen peroksida (H₂O₂), dan koefisien serta rumus kimianya tidak setara.',
+      C: 'Pernyataan tentang laju reaksi keliru; NaOH adalah basa kuat yang bereaksi instan namun bersifat kaustik ekstrem berbahaya bagi dinding lambung.',
+      D: 'Reaksi netralisasi menghasilkan garam magnesium klorida dan air, bukan senyawa magnesium hidrida (MgH₂) atau gas diklorin monoksida (Cl₂O).',
+      E: 'Reaksi netralisasi tidak menghasilkan senyawa peroksida (H₂O₂), dan NaOH pada kenyataannya bereaksi sangat cepat dengan asam lambung.',
     },
     isVerified: true,
   },
@@ -153,23 +168,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'NH₃ bertindak sebagai asam Brønsted–Lowry karena mendonorkan proton ke inti atom boron',
+        text: 'NH₃ bertindak sebagai asam Brønsted–Lowry karena memindahkan partikel proton ke orbital atom boron.',
       },
       {
         key: 'B',
-        text: 'Reaksi tersebut dapat dijelaskan dengan teori Arrhenius karena menghasilkan endapan garam netral dalam air',
+        text: 'BF₃ bertindak sebagai basa Arrhenius karena melepaskan pasangan ion hidroksida ke fasa gas reaksi.',
       },
       {
         key: 'C',
-        text: 'BF₃ bertindak sebagai asam Lewis karena menerima pasangan elektron bebas dari atom N untuk membentuk ikatan kovalen koordinasi',
+        text: 'BF₃ bertindak sebagai asam Lewis karena menerima pasangan elektron bebas dari atom nitrogen NH₃.',
       },
       {
         key: 'D',
-        text: 'BF₃ bertindak sebagai basa Lewis karena memiliki afinitas elektron atom fluorin yang sangat elektronegatif',
+        text: 'BF₃ bertindak sebagai basa Lewis karena menyumbangkan pasangan elektron bebas milik atom fluorin.',
       },
       {
         key: 'E',
-        text: 'NH₃ bertindak sebagai asam Lewis karena orbital nitrogen menerima sumbangan kerapatan elektron dari ikatan B–F',
+        text: 'NH₃ bertindak sebagai asam Lewis karena menerima limpahan elektron dari ikatan kovalen boron.',
       },
     ],
     correctAnswer: 'C',
@@ -179,7 +194,7 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
       'BF₃ kekurangan pasangan elektron valensi (oktet tak lengkap) sehingga bertindak sebagai akseptor PEB (asam Lewis) saat bereaksi dengan NH₃ (basa Lewis).',
     distractorExplanations: {
       A: 'Tidak ada partikel proton H⁺ yang dipindahkan dari NH₃ ke atom boron, sehingga teori Brønsted–Lowry tidak berlaku.',
-      B: 'Reaksi berlangsung dalam wujud gas murni tanpa keberadaan molekul air (H₂O), sehingga teori Arrhenius tidak dapat diterapkan.',
+      B: 'Reaksi berlangsung dalam wujud gas tanpa pelarut air dan BF₃ sama sekali tidak memiliki gugus ion hidroksida (OH⁻).',
       D: 'BF₃ bertindak sebagai akseptor pasangan elektron (asam Lewis), bukan donor pasangan elektron (basa Lewis).',
       E: 'Atom nitrogen pada NH₃ menyumbangkan PEB (donor/basa Lewis), bukan bertindak sebagai asam Lewis.',
     },
@@ -204,23 +219,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Larutan W adalah basa kuat, sedangkan larutan X adalah asam kuat',
+        text: 'Larutan W adalah basa kuat, X adalah asam kuat, Y adalah larutan asam lemah, dan Z adalah garam netral.',
       },
       {
         key: 'B',
-        text: 'Larutan W adalah asam kuat, larutan X adalah basa kuat, larutan Y adalah netral non-elektrolit, dan larutan Z adalah asam lemah',
+        text: 'Larutan W adalah asam kuat, X adalah basa kuat, Y adalah netral non-elektrolit, dan Z adalah asam lemah.',
       },
       {
         key: 'C',
-        text: 'Larutan Y adalah asam kuat karena kedua warna kertas lakmus tidak ada yang berubah menjadi biru',
+        text: 'Larutan W adalah asam lemah, X adalah basa lemah, Y adalah asam non-elektrolit, dan Z adalah asam kuat.',
       },
       {
         key: 'D',
-        text: 'Larutan Z adalah basa lemah karena menghasilkan sedikit gelembung gas pada elektrode',
+        text: 'Larutan W adalah asam kuat, X adalah basa lemah, Y adalah basa non-elektrolit, dan Z adalah basa kuat.',
       },
       {
         key: 'E',
-        text: 'Larutan W dan Z keduanya bersifat basa karena sama-sama memerahkan lakmus biru',
+        text: 'Larutan W adalah basa lemah, X adalah asam lemah, Y adalah netral non-elektrolit, dan Z adalah basa kuat.',
       },
     ],
     correctAnswer: 'B',
@@ -230,7 +245,7 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
       'Klasifikasi W (asam kuat), X (basa kuat), Y (netral non-elektrolit), dan Z (asam lemah) sepenuhnya konsisten dengan data perubahan warna indikator dan gejala daya hantar listrik.',
     distractorExplanations: {
       A: 'Larutan W memerahkan lakmus biru yang merupakan ciri khas larutan asam, bukan basa.',
-      C: 'Larutan asam kuat pasti akan mengubah lakmus biru menjadi merah, sedangkan pada larutan Y lakmus biru tetap biru (kondisi netral sempurna).',
+      C: 'Larutan W menyalakan lampu dengan terang (elektrolit kuat), sedangkan Z hanya redup (elektrolit lemah); klasifikasi keduanya terbalik.',
       D: 'Larutan Z memerahkan lakmus biru sehingga bersifat asam lemah, bukan basa.',
       E: 'Zat yang memerahkan kertas lakmus biru adalah larutan asam, bukan larutan basa.',
     },
@@ -252,11 +267,26 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     question:
       'Berdasarkan ketiga persamaan reaksi kesetimbangan tersebut, pasangan spesi turunan fosfat yang bersifat amfiprotik (dapat bertindak sebagai asam Brønsted–Lowry sekaligus basa Brønsted–Lowry) adalah...',
     options: [
-      { key: 'A', text: 'H₃PO₄ dan PO₄³⁻' },
-      { key: 'B', text: 'H₃PO₄ dan H₂PO₄⁻' },
-      { key: 'C', text: 'H₂PO₄⁻ dan HPO₄²⁻' },
-      { key: 'D', text: 'PO₄³⁻ dan H₃O⁺' },
-      { key: 'E', text: 'HPO₄²⁻ dan PO₄³⁻' },
+      {
+        key: 'A',
+        text: 'Spesi H₃PO₄ dan PO₄³⁻ bertindak sebagai pasangan amfiprotik.',
+      },
+      {
+        key: 'B',
+        text: 'Spesi H₃PO₄ dan H₂PO₄⁻ bertindak sebagai pasangan amfiprotik.',
+      },
+      {
+        key: 'C',
+        text: 'Spesi H₂PO₄⁻ dan HPO₄²⁻ bertindak sebagai pasangan amfiprotik.',
+      },
+      {
+        key: 'D',
+        text: 'Spesi PO₄³⁻ dan H₃O⁺ bertindak sebagai pasangan amfiprotik.',
+      },
+      {
+        key: 'E',
+        text: 'Spesi HPO₄²⁻ dan PO₄³⁻ bertindak sebagai pasangan amfiprotik.',
+      },
     ],
     correctAnswer: 'C',
     explanation:
@@ -286,23 +316,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Ion penonton: H⁺ dan OH⁻; Persamaan ion bersih: 2K⁺(aq) + SO₄²⁻(aq) → K₂SO₄(s)',
+        text: 'Ion penonton adalah H⁺ dan OH⁻, dengan reaksi ion bersih 2K⁺(aq) + SO₄²⁻(aq) → K₂SO₄(s).',
       },
       {
         key: 'B',
-        text: 'Ion penonton: K⁺ dan SO₄²⁻; Persamaan ion bersih: H⁺(aq) + OH⁻(aq) → H₂O(l)',
+        text: 'Ion penonton adalah K⁺ dan SO₄²⁻, dengan reaksi ion bersih H⁺(aq) + OH⁻(aq) → H₂O(l).',
       },
       {
         key: 'C',
-        text: 'Ion penonton: K⁺ dan H₂O; Persamaan ion bersih: H₂SO₄(aq) + 2OH⁻(aq) → SO₄²⁻(aq) + 2H₂O(l)',
+        text: 'Ion penonton adalah K⁺ dan H₂O, dengan reaksi ion bersih H₂SO₄(aq) + 2OH⁻(aq) → 2H₂O(l).',
       },
       {
         key: 'D',
-        text: 'Ion penonton: SO₄²⁻ saja; Persamaan ion bersih: 2K⁺(aq) + 2OH⁻(aq) → 2KOH(aq)',
+        text: 'Ion penonton adalah SO₄²⁻ dan H⁺, dengan reaksi ion bersih 2K⁺(aq) + 2OH⁻(aq) → 2KOH(aq).',
       },
       {
         key: 'E',
-        text: 'Ion penonton: Tidak ada ion penonton karena seluruh pereaksi berubah fasa menjadi endapan padat',
+        text: 'Ion penonton adalah K⁺ dan H⁺, dengan reaksi ion bersih SO₄²⁻(aq) + 2OH⁻(aq) → K₂SO₄(aq).',
       },
     ],
     correctAnswer: 'B',
@@ -313,8 +343,8 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     distractorExplanations: {
       A: 'H⁺ dan OH⁻ adalah spesi aktif pereaksi utama, bukan ion penonton; K₂SO₄ larut sempurna dalam air (aq) dan tidak mengendap sebagai padatan (s).',
       C: 'Molekul air (H₂O) adalah produk reaksi berwujud cairan murni, bukan ion penonton.',
-      D: 'Ion K⁺ juga tidak mengalami perubahan sehingga berstatus sebagai ion penonton bersama sulfat.',
-      E: 'Reaksi netralisasi ini memiliki dua ion penonton terlarut dan tidak membentuk endapan padat.',
+      D: 'Ion H⁺ berpartisipasi aktif dalam pembentukan air sehingga bukan ion penonton, dan ion K⁺ serta OH⁻ tidak bereaksi membentuk senyawa tak terionisasi.',
+      E: 'Ion H⁺ adalah pereaksi utama bukan ion penonton, dan reaksi ion bersih tidak melibatkan pembentukan kembali ion sulfat dan hidroksida.',
     },
     isVerified: true,
   },
@@ -333,23 +363,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Pendapat siswa keliru karena benzena merupakan senyawa basa kuat yang langsung menetralkan gas HCl seketika',
+        text: 'Pendapat siswa keliru karena benzena adalah pelarut basa kuat yang mengikat seluruh ion klorida sehingga larutan kehilangan sifat asam.',
       },
       {
         key: 'B',
-        text: 'Pendapat siswa keliru karena pelepasan proton (H⁺) oleh asam Brønsted hanya dapat terjadi jika terdapat molekul pelarut polar (seperti H₂O) yang bertindak sebagai basa akseptor proton; dalam benzena non-polar, HCl tetap berupa molekul kovalen netral dan tidak terionisasi',
+        text: 'Pendapat siswa keliru karena transfer proton asam membutuhkan pelarut polar sebagai akseptor, sedangkan dalam benzena HCl tidak terionisasi.',
       },
       {
         key: 'C',
-        text: 'Pendapat siswa sebenarnya benar, namun kertas lakmus laboratorium tersebut telah rusak pigmennya sehingga gagal mendeteksi keasaman',
+        text: 'Pendapat siswa keliru karena gas HCl hanya dapat terionisasi menjadi pembawa muatan listrik jika dipanaskan melampaui titik didih benzena.',
       },
       {
         key: 'D',
-        text: 'Pendapat siswa keliru karena molekul HCl hanya dapat menunjukkan sifat asam bila dipanaskan hingga suhu di atas 100°C',
+        text: 'Pendapat siswa keliru karena molekul benzena mengoksidasi ikatan kovalen gas HCl menjadi gas klorin netral yang tidak reaktif terhadap lakmus.',
       },
       {
         key: 'E',
-        text: 'Pendapat siswa keliru karena asam kuat hanya dapat menghantarkan arus listrik jika ditambahkan serbuk logam alkali',
+        text: 'Pendapat siswa keliru karena sifat elektrolit asam kuat hanya dapat muncul apabila ke dalam larutan ditambahkan katalisator logam aktif.',
       },
     ],
     correctAnswer: 'B',
@@ -359,8 +389,8 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
       'Ionisasi asam membutuhkan pelarut polar amfiprotik yang bertindak sebagai akseptor proton; dalam pelarut non-polar seperti benzena, transfer proton tidak dapat berlangsung.',
     distractorExplanations: {
       A: 'Benzena adalah hidrokarbon aromatik netral non-polar, bukan zat basa kuat.',
-      C: 'Kertas lakmus berfungsi normal; ketiadaan perubahan warna merupakan fakta ilmiah ketiadaan ion H⁺ bebas.',
-      D: 'Sifat asam larutan HCl dalam air teramati pada suhu kamar biasa tanpa pemanasan.',
+      C: 'Sifat keasaman larutan tidak bergantung pada pemanasan melampaui titik didih benzena melainkan memerlukan interaksi polar pelarut.',
+      D: 'Benzena tidak mengoksidasi gas HCl menjadi gas klorin; ketiadaan perubahan lakmus murni diakibatkan ketiadaan ion H⁺ bebas.',
       E: 'Daya hantar listrik larutan asam kuat muncul spontan dari ionisasinya dalam air, bukan karena penambahan logam.',
     },
     isVerified: true,
@@ -380,23 +410,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Larutan NaOH karena merupakan basa kuat yang bereaksi paling cepat menetralkan seluruh HCl lambung secara tuntas',
+        text: 'Larutan NaOH dipilih karena merupakan basa kuat terlarut yang bereaksi paling cepat menetralkan seluruh asam lambung secara seketika.',
       },
       {
         key: 'B',
-        text: 'Suspensi Mg(OH)₂ atau CaCO₃ karena merupakan basa dengan kelarutan rendah yang menetralkan kelebihan asam secara bertahap dan aman tanpa merusak mukosa lambung',
+        text: 'Suspensi Mg(OH)₂ atau CaCO₃ dipilih karena sukar larut sehingga menetralkan kelebihan asam secara bertahap tanpa merusak mukosa lambung.',
       },
       {
         key: 'C',
-        text: 'Larutan asam cuka pekat karena asam asetat dapat menekan produksi asam klorida lambung secara kompetitif',
+        text: 'Larutan asam cuka pekat dipilih karena asam asetat mampu menekan sekresi asam klorida lambung melalui mekanisme inhibisi kompetitif.',
       },
       {
         key: 'D',
-        text: 'Campuran NaOH dan cuka pekat agar terjadi netralisasi instan sebelum mencapai cairan lambung',
+        text: 'Campuran NaOH dan asam cuka dipilih karena garam natrium asetat yang terbentuk dapat menurunkan volume cairan lambung secara efektif.',
       },
       {
         key: 'E',
-        text: 'Asam lambung tidak memerlukan zat penetral karena asam klorida akan terurai secara spontan menjadi gas klorin',
+        text: 'Air murni tanpa zat aditif dipilih karena kelebihan asam klorida lambung akan terurai secara spontan menjadi gas yang tidak berbahaya.',
       },
     ],
     correctAnswer: 'B',
@@ -405,8 +435,8 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     correctReason:
       'Mg(OH)₂ dan CaCO₃ menetralkan kelebihan asam lambung secara bertahap dan terkontrol tanpa merusak jaringan mukosa lambung.',
     distractorExplanations: {
-      A: 'Soda api (NaOH) adalah basa kuat kaustik yang sangat berbahaya bagi jaringan biologis organ lambung manusia.',
-      C: 'Menambahkan asam cuka pekat justru akan meningkatkan keasaman lambung dan memperparah iritasi dinding lambung.',
+      A: 'Soda api (NaOH) adalah basa kuat kaustik yang sangat berbahaya bagi organ dalam manusia karena dapat membakar mukosa lambung secara permanen.',
+      C: 'Menambahkan asam cuka pekat justru akan menambah populasi ion H⁺ bebas dan memperparah inflamasi atau tukak pada dinding lambung.',
       D: 'Memasukkan reaktan basa kuat dan asam pekat ke organ internal membahayakan keselamatan pasien akibat panas eksoterm dan sifat korosif.',
       E: 'Asam klorida encer dalam lambung tidak terurai menjadi gas klorin melainkan memerlukan reaksi netralisasi garam dan air.',
     },
@@ -427,23 +457,23 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
     options: [
       {
         key: 'A',
-        text: 'Opsi II (NaOH) paling efektif karena menaikkan pH secara instan dan tidak meninggalkan endapan garam apapun',
+        text: 'Opsi II (NaOH) paling tepat karena menaikkan pH secara instan dan melarutkan seluruh mineral beracun tanpa meninggalkan endapan garam.',
       },
       {
         key: 'B',
-        text: 'Opsi III ((NH₄)₂SO₄) paling tepat karena melepaskan ion amonium yang langsung berperan sebagai basa kuat penyubur tanah',
+        text: 'Opsi III ((NH₄)₂SO₄) paling tepat karena ion amonium berperan sebagai basa konjugasi yang langsung menyuplai hara nitrogen pada tanah.',
       },
       {
         key: 'C',
-        text: 'Opsi I (CaCO₃) paling tepat karena menetralkan ion H⁺ secara bertahap dan terkontrol (self-buffering), memperbaiki aerasi melalui pelepasan gas CO₂, serta menyediakan nutrisi kation Ca²⁺ dan Mg²⁺ tanpa risiko lonjakan pH kaustik ekstrem yang mematikan mikroorganisme tanah',
+        text: 'Opsi I (CaCO₃) paling tepat karena menetralkan asam secara bertahap, menyediakan hara kalsium, dan menjaga stabilitas ekosistem tanah.',
       },
       {
         key: 'D',
-        text: 'Opsi I dan Opsi II memiliki efek biologis yang sama karena keduanya merupakan senyawa basa logam',
+        text: 'Opsi I dan II sama-sama tepat karena senyawa basa logam tersebut memiliki daya netralisasi yang setara terhadap keasaman tanah gambut.',
       },
       {
         key: 'E',
-        text: 'Semua opsi tidak layak karena tanah gambut tidak dapat dinetralkan oleh reaksi kimia asam-basa',
+        text: 'Opsi II dan III paling tepat karena kombinasi basa kuat dan garam amonium mampu membentuk sistem penyangga pH alami di lahan gambut.',
       },
     ],
     correctAnswer: 'C',
@@ -455,7 +485,7 @@ export const MODULE_1_HOTS_QUESTIONS: Module1QuizQuestion[] = [
       A: 'NaOH sangat kaustik, membunuh bakteri menguntungkan, merusak struktur fisik tanah gambut, dan menimbulkan keracunan ion Na⁺ bagi tanaman.',
       B: 'Amonium sulfat adalah zat pembentuk asam (fisiologis masam) yang justru menurunkan pH tanah saat ion amonium dioksidasi oleh mikroba tanah.',
       D: 'CaCO₃ adalah garam basa berdisolusi terkendali, sedangkan NaOH adalah basa kuat kaustik agresif; dampak biologis keduanya bertolak belakang.',
-      E: 'Reaksi penetralan kapur pertanian pada tanah masam telah terbukti secara saintifik dan diterapkan secara luas dalam agronomi modern.',
+      E: 'Kombinasi NaOH dan amonium sulfat justru melepaskan gas amonia beracun serta gagal menghasilkan daya sangga yang aman bagi tanah gambut.',
     },
     isVerified: true,
   },

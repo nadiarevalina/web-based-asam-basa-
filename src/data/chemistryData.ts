@@ -666,10 +666,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Menurut konsep Brønsted–Lowry, spesi kimia yang bertindak sebagai basa dalam suatu reaksi kimia adalah spesi yang...',
     options: [
-      { key: 'A', text: 'Melepaskan ion OH⁻ ketika dilarutkan ke dalam air' },
-      { key: 'B', text: 'Menerima (akseptor) proton H⁺ dari spesi lain' },
-      { key: 'C', text: 'Memberikan (donor) pasangan elektron bebas' },
-      { key: 'D', text: 'Melepaskan ion H⁺ ke dalam pelarut air' },
+      { key: 'A', text: 'Melepaskan ion hidroksida (OH⁻) ketika dilarutkan ke dalam media air.' },
+      { key: 'B', text: 'Menerima ion hidrogen (proton H⁺) dari spesi asam yang bereaksi.' },
+      { key: 'C', text: 'Mendonorkan pasangan elektron bebas untuk membentuk ikatan kovalen.' },
+      { key: 'D', text: 'Melepaskan ion hidrogen (H⁺) sebagai satu-satunya kation dalam air.' },
     ],
     correctAnswer: 'B',
     explanation:
@@ -681,10 +681,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Suatu larutan misterius diuji di laboratorium: ternyata kertas lakmus merah berubah menjadi biru, dan kertas lakmus biru tetap berwarna biru. Kesimpulan yang paling tepat mengenai sifat larutan tersebut adalah...',
     options: [
-      { key: 'A', text: 'Larutan tersebut bersifat asam karena memerahkan lakmus' },
-      { key: 'B', text: 'Larutan tersebut bersifat netral dengan pH persis 7.0' },
-      { key: 'C', text: 'Larutan tersebut bersifat basa dengan pH > 7' },
-      { key: 'D', text: 'Larutan tersebut adalah asam klorida pekat' },
+      { key: 'A', text: 'Larutan tersebut bersifat asam dengan nilai pH < 7 akibat dominasi ion H⁺.' },
+      { key: 'B', text: 'Larutan tersebut bersifat netral dengan nilai pH = 7 akibat kesetimbangan ion.' },
+      { key: 'C', text: 'Larutan tersebut bersifat basa dengan nilai pH > 7 akibat dominasi ion OH⁻.' },
+      { key: 'D', text: 'Larutan tersebut bersifat amfoter dengan nilai pH bervariasi bergantung suhu.' },
     ],
     correctAnswer: 'C',
     explanation:
@@ -696,10 +696,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Ketika beberapa tetes indikator fenolftalein (PP) ditambahkan ke dalam larutan asam klorida (HCl), larutan tetap tidak berwarna (bening). Namun saat diteteskan ke dalam larutan natrium hidroksida (NaOH), larutan berubah menjadi merah muda/magenta. Hal ini terjadi karena fenolftalein...',
     options: [
-      { key: 'A', text: 'Hanya bereaksi dengan gas oksigen di udara bebas' },
-      { key: 'B', text: 'Memiliki trayek pH 8.3–10.0 dan berwarna merah muda pada suasana basa' },
-      { key: 'C', text: 'Berubah menjadi merah muda saat bereaksi dengan ion H⁺ asam' },
-      { key: 'D', text: 'Adalah indikator alami dari ekstrak kunyit' },
+      { key: 'A', text: 'Teroksidasi oleh gas oksigen sehingga hanya berwarna pada wadah terbuka.' },
+      { key: 'B', text: 'Terdeprotonasi pada rentang pH basa sehingga menghasilkan warna merah muda.' },
+      { key: 'C', text: 'Terionisasi oleh ion hidrogen sehingga memancarkan warna merah pada asam.' },
+      { key: 'D', text: 'Mengendap bersama kation logam sehingga memicu perubahan warna larutan.' },
     ],
     correctAnswer: 'B',
     explanation:
@@ -711,10 +711,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Berapakah nilai pH dari larutan asam klorida (HCl) yang memiliki konsentrasi 0.01 M pada suhu 25°C? (Asumsikan HCl terionisasi sempurna)',
     options: [
-      { key: 'A', text: 'pH = 1' },
-      { key: 'B', text: 'pH = 2' },
-      { key: 'C', text: 'pH = 12' },
-      { key: 'D', text: 'pH = 7' },
+      { key: 'A', text: 'Nilai pH larutan tersebut adalah 1.' },
+      { key: 'B', text: 'Nilai pH larutan tersebut adalah 2.' },
+      { key: 'C', text: 'Nilai pH larutan tersebut adalah 12.' },
+      { key: 'D', text: 'Nilai pH larutan tersebut adalah 7.' },
     ],
     correctAnswer: 'B',
     explanation:
@@ -726,10 +726,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Sebuah botol laboratorium berisi larutan natrium hidroksida (NaOH) dengan konsentrasi 0.001 M. Berapakah nilai pH larutan tersebut pada suhu 25°C (Kw = 10⁻¹⁴)?',
     options: [
-      { key: 'A', text: 'pH = 3' },
-      { key: 'B', text: 'pH = 11' },
-      { key: 'C', text: 'pH = 14' },
-      { key: 'D', text: 'pH = 7' },
+      { key: 'A', text: 'Nilai pH larutan tersebut adalah 3.' },
+      { key: 'B', text: 'Nilai pH larutan tersebut adalah 11.' },
+      { key: 'C', text: 'Nilai pH larutan tersebut adalah 14.' },
+      { key: 'D', text: 'Nilai pH larutan tersebut adalah 7.' },
     ],
     correctAnswer: 'B',
     explanation:
@@ -741,10 +741,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Persamaan reaksi molekuler antara asam klorida (HCl) dengan natrium hidroksida (NaOH) menghasilkan natrium klorida dan air. Persamaan reaksi ion bersih (net ionic equation) dari reaksi netralisasi tersebut adalah...',
     options: [
-      { key: 'A', text: 'Na⁺(aq) + Cl⁻(aq) → NaCl(s)' },
-      { key: 'B', text: 'H⁺(aq) + OH⁻(aq) → H₂O(l)' },
-      { key: 'C', text: 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)' },
-      { key: 'D', text: '2H⁺(aq) + O²⁻(aq) → H₂O(l)' },
+      { key: 'A', text: 'Reaksi ion bersih adalah Na⁺(aq) + Cl⁻(aq) → NaCl(aq).' },
+      { key: 'B', text: 'Reaksi ion bersih adalah H⁺(aq) + OH⁻(aq) → H₂O(l).' },
+      { key: 'C', text: 'Reaksi ion bersih adalah Na⁺(aq) + OH⁻(aq) → NaOH(aq).' },
+      { key: 'D', text: 'Reaksi ion bersih adalah 2H⁺(aq) + O²⁻(aq) → H₂O(l).' },
     ],
     correctAnswer: 'B',
     explanation:
@@ -756,10 +756,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Penderita penyakit maag mengalami peningkatan produksi asam lambung (HCl) berlebih. Obat maag antasida umumnya mengandung magnesium hidroksida Mg(OH)₂ atau aluminium hidroksida Al(OH)₃. Prinsip kimia apa yang dimanfaatkan oleh antasida?',
     options: [
-      { key: 'A', text: 'Oksidasi asam lambung menjadi gas klorin beracun' },
-      { key: 'B', text: 'Reaksi netralisasi basa lemah dengan asam klorida berlebih' },
-      { key: 'C', text: 'Penurunan suhu lambung untuk menghentikan sekresi cairan' },
-      { key: 'D', text: 'Menambah keasaman lambung agar bakteri patogen mati' },
+      { key: 'A', text: 'Reaksi oksidasi ion klorida menjadi gas klorin yang netral.' },
+      { key: 'B', text: 'Reaksi netralisasi basa sukar larut dengan asam klorida lambung.' },
+      { key: 'C', text: 'Reaksi penurunan suhu endotermik untuk meredakan iritasi lambung.' },
+      { key: 'D', text: 'Reaksi pembentukan lapisan lipid untuk melapisi getah lambung.' },
     ],
     correctAnswer: 'B',
     explanation:
@@ -771,10 +771,10 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     question:
       'Ibu membuat gulai menggunakan kunyit. Saat mencuci taplak meja yang terkena noda kunyit dengan sabun cuci (detergen), noda kuning tersebut tiba-tiba berubah menjadi merah bata kecokelatan. Mengapa fenomena tersebut terjadi?',
     options: [
-      { key: 'A', text: 'Zat kurkumin pada kunyit bertindak sebagai indikator alami yang berubah merah dalam suasana basa sabun' },
-      { key: 'B', text: 'Sabun bereaksi membakar serat kain menjadi hangus kemerahan' },
-      { key: 'C', text: 'Air cucian yang digunakan bersifat sangat asam kuat' },
-      { key: 'D', text: 'Kunyit membusuk seketika saat terkena detergen' },
+      { key: 'A', text: 'Zat kurkumin mengalami perubahan struktur warna akibat suasana basa dari sabun cuci.' },
+      { key: 'B', text: 'Zat surfaktan sabun mengoksidasi serat kain sehingga memicu perubahan warna pigmen.' },
+      { key: 'C', text: 'Zat pewarna kunyit terhidrolisis menjadi senyawa asam yang berwarna merah kecokelatan.' },
+      { key: 'D', text: 'Zat detergen bereaksi dengan ion kalsium air sadah membentuk endapan berwarna merah.' },
     ],
     correctAnswer: 'A',
     explanation:

@@ -777,9 +777,9 @@ export function TheorySection() {
               </p>
               <div className="check-options-list">
                 {[
-                  { key: 'A', text: 'Larutan Basa Kuat (seperti NaOH)' },
-                  { key: 'B', text: 'Larutan Asam (seperti HCl)' },
-                  { key: 'C', text: 'Larutan Netral Murni (seperti akuades)' },
+                  { key: 'A', text: 'Larutan basa kuat yang melepaskan ion hidroksida.' },
+                  { key: 'B', text: 'Larutan asam yang meningkatkan ion hidronium.' },
+                  { key: 'C', text: 'Larutan netral murni yang tidak terionisasi.' },
                 ].map((opt) => (
                   <button
                     key={opt.key}
@@ -975,9 +975,9 @@ export function TheorySection() {
               </p>
               <div className="check-options-list">
                 {[
-                  { key: 'A', text: 'CH₃COOH (basa) dan CH₃COO⁻ (asam konjugasi)' },
-                  { key: 'B', text: 'H₂O (basa) dan H₃O⁺ (asam konjugasi)' },
-                  { key: 'C', text: 'CH₃COO⁻ (basa) dan H₂O (asam konjugasi)' },
+                  { key: 'A', text: 'Spesi CH₃COOH bertindak sebagai basa dan CH₃COO⁻ sebagai asam konjugasi.' },
+                  { key: 'B', text: 'Spesi H₂O bertindak sebagai basa dan H₃O⁺ sebagai asam konjugasi.' },
+                  { key: 'C', text: 'Spesi CH₃COO⁻ bertindak sebagai basa dan H₂O sebagai asam konjugasi.' },
                 ].map((opt) => (
                   <button
                     key={opt.key}
@@ -1087,9 +1087,9 @@ export function TheorySection() {
               </p>
               <div className="check-options-list">
                 {[
-                  { key: 'A', text: 'HCl terionisasi sempurna (α = 1) menghasilkan konsentrasi ion H⁺ melimpah, sedangkan CH₃COOH asam lemah (α << 1)' },
-                  { key: 'B', text: 'HCl memiliki massa molar yang jauh lebih besar daripada CH₃COOH' },
-                  { key: 'C', text: 'Asam asetat tidak menghasilkan ion sama sekali dalam air' },
+                  { key: 'A', text: 'Larutan HCl terionisasi sempurna menghasilkan kerapatan ion bebas yang jauh lebih tinggi.' },
+                  { key: 'B', text: 'Larutan HCl memiliki massa molekul relatif yang lebih besar dalam mengalirkan arus listrik.' },
+                  { key: 'C', text: 'Larutan HCl mengandung atom klorida yang mampu menyerap energi listrik dari kedua elektrode.' },
                 ].map((opt) => (
                   <button
                     key={opt.key}
@@ -1224,9 +1224,9 @@ export function TheorySection() {
               </p>
               <div className="check-options-list">
                 {[
-                  { key: 'A', text: 'NaOH sangat kaustik dan merusak dinding lambung, sedangkan Mg(OH)₂ melepaskan OH⁻ secara terkontrol saat bereaksi dengan kelebihan H⁺' },
-                  { key: 'B', text: 'NaOH tidak mampu bereaksi dengan asam klorida lambung' },
-                  { key: 'C', text: 'Mg(OH)₂ memiliki rasa manis sedangkan NaOH tidak' },
+                  { key: 'A', text: 'Senyawa Mg(OH)₂ sukar larut sehingga bekerja aman tanpa sifat kaustik yang merusak mukosa lambung.' },
+                  { key: 'B', text: 'Senyawa Mg(OH)₂ bereaksi jauh lebih lambat sehingga tidak menghasilkan senyawa garam di lambung.' },
+                  { key: 'C', text: 'Senyawa Mg(OH)₂ memiliki pH netral sehingga tidak mempengaruhi fungsi kerja enzim pencernaan.' },
                 ].map((opt) => (
                   <button
                     key={opt.key}
@@ -1336,9 +1336,9 @@ export function TheorySection() {
               </p>
               <div className="check-options-list">
                 {[
-                  { key: 'A', text: 'K⁺(aq) + NO₃⁻(aq) → KNO₃(aq)' },
-                  { key: 'B', text: 'H⁺(aq) + OH⁻(aq) → H₂O(l)' },
-                  { key: 'C', text: 'HNO₃(aq) + KOH(aq) → KNO₃(s) + H₂O(l)' },
+                  { key: 'A', text: 'Reaksi ion bersih adalah K⁺(aq) + NO₃⁻(aq) → KNO₃(aq).' },
+                  { key: 'B', text: 'Reaksi ion bersih adalah H⁺(aq) + OH⁻(aq) → H₂O(l).' },
+                  { key: 'C', text: 'Reaksi ion bersih adalah K⁺(aq) + OH⁻(aq) → KOH(aq).' },
                 ].map((opt) => (
                   <button
                     key={opt.key}
