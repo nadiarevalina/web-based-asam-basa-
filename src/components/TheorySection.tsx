@@ -21,26 +21,39 @@ interface TheoryNextNavProps {
   currentTab: TheoryTabId
   onNavigateNext: (nextTab: TheoryTabId) => void
   onBackToList: () => void
+  isLocked?: boolean
+  lockedMessage?: string
 }
 
-function TheoryNextNav({ currentTab, onNavigateNext, onBackToList }: TheoryNextNavProps) {
+function TheoryNextNav({
+  currentTab,
+  onNavigateNext,
+  onBackToList,
+  isLocked = false,
+  lockedMessage,
+}: TheoryNextNavProps) {
   const currentIndex = THEORY_TABS.findIndex((t) => t.id === currentTab)
   const isLast = currentIndex === THEORY_TABS.length - 1
   const nextTab = !isLast ? THEORY_TABS[currentIndex + 1] : null
 
   if (isLast) {
     return (
-      <div className="theory-next-action-card is-final">
+      <div className={`theory-next-action-card is-final ${isLocked ? 'is-locked' : ''}`}>
         <div className="theory-next-info">
-          <span className="theory-next-badge badge-success">Materi Selesai</span>
+          <span className={`theory-next-badge ${isLocked ? 'badge-locked' : 'badge-success'}`}>
+            {isLocked ? '🔒 Akses Terkunci' : 'Materi Selesai'}
+          </span>
           <p className="theory-next-desc">
-            Anda telah menyelesaikan seluruh materi teori (01–04).
+            {isLocked
+              ? (lockedMessage || 'Selesaikan soal pemantik "Uji Nalar Inkuiri" di atas dan klik "Cek Jawaban" untuk menyelesaikan seluruh materi teori.')
+              : 'Anda telah menyelesaikan seluruh materi teori (01–05).'}
           </p>
         </div>
         <button
           type="button"
-          className="btn-theory-next-step btn-theory-return"
+          className={`btn-theory-next-step btn-theory-return ${isLocked ? 'is-locked' : ''}`}
           onClick={onBackToList}
+          disabled={isLocked}
           aria-label="Kembali ke Daftar Materi Teori"
         >
           <span className="return-icon" aria-hidden="true">&#8679;</span>
@@ -51,22 +64,190 @@ function TheoryNextNav({ currentTab, onNavigateNext, onBackToList }: TheoryNextN
   }
 
   return (
-    <div className="theory-next-action-card">
+    <div className={`theory-next-action-card ${isLocked ? 'is-locked' : ''}`}>
       <div className="theory-next-info">
-        <span className="theory-next-badge">Materi Selanjutnya</span>
+        <span className={`theory-next-badge ${isLocked ? 'badge-locked' : ''}`}>
+          {isLocked ? '🔒 Akses Terkunci' : 'Materi Selanjutnya'}
+        </span>
         <p className="theory-next-desc">
-          Lanjut ke: <strong>{nextTab?.number} • {nextTab?.title}</strong>
+          {isLocked
+            ? (lockedMessage || 'Selesaikan soal pemantik "Uji Nalar Inkuiri" di atas dan klik "Cek Jawaban" untuk membuka materi ini.')
+            : <>Lanjut ke: <strong>{nextTab?.number} • {nextTab?.title}</strong></>}
         </p>
       </div>
       <button
         type="button"
-        className="btn-theory-next-step"
-        onClick={() => nextTab && onNavigateNext(nextTab.id)}
+        className={`btn-theory-next-step ${isLocked ? 'is-locked' : ''}`}
+        onClick={() => !isLocked && nextTab && onNavigateNext(nextTab.id)}
+        disabled={isLocked}
         aria-label={`Lanjut ke Materi Berikutnya: ${nextTab?.title}`}
       >
         <span>Lanjut ke Materi Berikutnya</span>
         <span className="next-arrow-icon" aria-hidden="true">&rarr;</span>
       </button>
+    </div>
+  )
+}
+
+interface InquiryOption {
+  key: string
+  text: string
+}
+
+interface TheoryInquiryBoxProps {
+  badge?: string
+  title: string
+  question: React.ReactNode
+  options: InquiryOption[]
+  correctKey: string
+  selectedKey: string | null
+  submittedKey: string | null
+  isSubmitted: boolean
+  onSelect: (key: string) => void
+  onCheck: () => void
+  onNavigateNext: () => void
+  nextLabel?: string
+  isLastTab?: boolean
+  correctExplanation: React.ReactNode
+  incorrectExplanation: React.ReactNode
+}
+
+function TheoryInquiryBox({
+  badge = 'Uji Nalar Inkuiri',
+  title,
+  question,
+  options,
+  correctKey,
+  selectedKey,
+  submittedKey,
+  isSubmitted,
+  onSelect,
+  onCheck,
+  onNavigateNext,
+  nextLabel,
+  isLastTab = false,
+  correctExplanation,
+  incorrectExplanation,
+}: TheoryInquiryBoxProps) {
+  const evaluatedKey = submittedKey || selectedKey
+  const isCorrect = isSubmitted && evaluatedKey === correctKey
+
+  return (
+    <div className="theory-check-box" id={`inquiry-box-${title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}>
+      <div className="check-box-header">
+        <span className="check-box-badge">{badge}</span>
+        <h4 className="check-box-title">{title}</h4>
+      </div>
+      <p className="check-question-text">{question}</p>
+
+      <div className="check-options-list" role="radiogroup" aria-label={title}>
+        {options.map((opt) => {
+          const isSelected = selectedKey === opt.key
+          let statusClass = ''
+          let optionTag = null
+
+          if (isSubmitted) {
+            if (opt.key === evaluatedKey) {
+              if (isCorrect) {
+                statusClass = 'is-correct'
+                optionTag = <span className="check-option-tag correct-tag">✓ Pilihan Anda (Benar)</span>
+              } else {
+                statusClass = 'is-incorrect'
+                optionTag = <span className="check-option-tag your-choice-tag">✗ Pilihan Anda</span>
+              }
+            } else if (opt.key === correctKey) {
+              statusClass = 'is-correct-target'
+              optionTag = <span className="check-option-tag correct-tag">★ Kunci Jawaban</span>
+            } else if (isSelected) {
+              statusClass = 'selected'
+            }
+          } else if (isSelected) {
+            statusClass = 'selected'
+          }
+
+          return (
+            <button
+              key={opt.key}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              className={`check-option-item ${statusClass}`}
+              onClick={() => onSelect(opt.key)}
+            >
+              <span className="check-option-key">{opt.key}</span>
+              <span className="check-option-text">{opt.text}</span>
+              {optionTag}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Baris Tombol Cek Jawaban & Status */}
+      <div className="inquiry-action-row">
+        <button
+          type="button"
+          className={`btn-check-answer ${isSubmitted ? 'is-checked' : ''}`}
+          onClick={onCheck}
+          disabled={!selectedKey}
+          aria-label="Cek Jawaban Soal Pemantik"
+        >
+          <span aria-hidden="true">{isSubmitted ? '↻' : '🔍'}</span>
+          <span>{isSubmitted ? 'Periksa Ulang Jawaban' : 'CEK JAWABAN'}</span>
+        </button>
+
+        <div className="inquiry-status-hint">
+          {!selectedKey && (
+            <span>Pilih salah satu opsi jawaban (A–E) di atas untuk mengaktifkan tombol <strong>CEK JAWABAN</strong>.</span>
+          )}
+          {selectedKey && !isSubmitted && (
+            <span>
+              Opsi <strong>{selectedKey}</strong> dipilih. Klik tombol <strong>CEK JAWABAN</strong> untuk memeriksa analisis ilmiah.
+            </span>
+          )}
+          {isSubmitted && (
+            <span>
+              {isCorrect ? (
+                <strong style={{ color: '#16a34a' }}>✓ Pemeriksaan selesai: Konsep yang Anda pilih tepat!</strong>
+              ) : (
+                <strong style={{ color: '#b45309' }}>⚠️ Pemeriksaan selesai: Pelajari pembahasan ilmiah di bawah ini.</strong>
+              )}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Umpan Balik dan Pembahasan Ilmiah */}
+      {isSubmitted && (
+        <div className={`check-feedback-box ${isCorrect ? 'correct' : 'incorrect'}`}>
+          <div className="feedback-status-header">
+            <span className="feedback-status-icon" aria-hidden="true">
+              {isCorrect ? '✓' : '⚠️'}
+            </span>
+            <span>{isCorrect ? 'Jawaban Benar!' : 'Jawaban Belum Tepat'}</span>
+          </div>
+          <div className="feedback-explanation">
+            {isCorrect ? correctExplanation : incorrectExplanation}
+          </div>
+
+          {/* Tombol Lanjutkan ke Materi Berikutnya */}
+          <div className="inquiry-nav-next-wrap">
+            <button
+              type="button"
+              className="btn-inquiry-continue"
+              onClick={onNavigateNext}
+              aria-label={isLastTab ? 'Selesai & Kembali ke Daftar Materi' : 'Lanjutkan ke Materi Berikutnya'}
+            >
+              <span>{isLastTab ? 'Selesai & Kembali ke Daftar Materi' : 'LANJUTKAN KE MATERI BERIKUTNYA'}</span>
+              <span aria-hidden="true">{isLastTab ? '⇪' : '→'}</span>
+            </button>
+            <span className="inquiry-nav-hint">
+              {isLastTab
+                ? 'Anda telah menyelesaikan seluruh materi teori (01–05).'
+                : `Lanjut ke: ${nextLabel || 'Materi Berikutnya'}`}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -89,6 +270,13 @@ export function TheorySection() {
       return false
     }
   })
+  const [quiz0Selected, setQuiz0Selected] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q0_ans') || null
+    } catch {
+      return null
+    }
+  })
 
   const [quiz1Answer, setQuiz1Answer] = useState<string | null>(() => {
     try {
@@ -102,6 +290,13 @@ export function TheorySection() {
       return localStorage.getItem('asb_theory_q1_sub') === 'true'
     } catch {
       return false
+    }
+  })
+  const [quiz1Selected, setQuiz1Selected] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q1_ans') || null
+    } catch {
+      return null
     }
   })
 
@@ -119,6 +314,13 @@ export function TheorySection() {
       return false
     }
   })
+  const [quiz2Selected, setQuiz2Selected] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q2_ans') || null
+    } catch {
+      return null
+    }
+  })
 
   const [quiz3Answer, setQuiz3Answer] = useState<string | null>(() => {
     try {
@@ -132,6 +334,13 @@ export function TheorySection() {
       return localStorage.getItem('asb_theory_q3_sub') === 'true'
     } catch {
       return false
+    }
+  })
+  const [quiz3Selected, setQuiz3Selected] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q3_ans') || null
+    } catch {
+      return null
     }
   })
 
@@ -149,56 +358,83 @@ export function TheorySection() {
       return false
     }
   })
+  const [quiz4Selected, setQuiz4Selected] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('asb_theory_q4_ans') || null
+    } catch {
+      return null
+    }
+  })
 
-  const handleAnswerQuiz0 = (key: string) => {
-    setQuiz0Answer(key)
+  const handleSelectQuiz0 = (key: string) => {
+    setQuiz0Selected(key)
+  }
+  const handleCheckQuiz0 = () => {
+    if (!quiz0Selected) return
+    setQuiz0Answer(quiz0Selected)
     setQuiz0Submitted(true)
     try {
-      localStorage.setItem('asb_theory_q0_ans', key)
+      localStorage.setItem('asb_theory_q0_ans', quiz0Selected)
       localStorage.setItem('asb_theory_q0_sub', 'true')
     } catch {
       /* ignore storage errors */
     }
   }
 
-  const handleAnswerQuiz1 = (key: string) => {
-    setQuiz1Answer(key)
+  const handleSelectQuiz1 = (key: string) => {
+    setQuiz1Selected(key)
+  }
+  const handleCheckQuiz1 = () => {
+    if (!quiz1Selected) return
+    setQuiz1Answer(quiz1Selected)
     setQuiz1Submitted(true)
     try {
-      localStorage.setItem('asb_theory_q1_ans', key)
+      localStorage.setItem('asb_theory_q1_ans', quiz1Selected)
       localStorage.setItem('asb_theory_q1_sub', 'true')
     } catch {
       /* ignore storage errors */
     }
   }
 
-  const handleAnswerQuiz2 = (key: string) => {
-    setQuiz2Answer(key)
+  const handleSelectQuiz2 = (key: string) => {
+    setQuiz2Selected(key)
+  }
+  const handleCheckQuiz2 = () => {
+    if (!quiz2Selected) return
+    setQuiz2Answer(quiz2Selected)
     setQuiz2Submitted(true)
     try {
-      localStorage.setItem('asb_theory_q2_ans', key)
+      localStorage.setItem('asb_theory_q2_ans', quiz2Selected)
       localStorage.setItem('asb_theory_q2_sub', 'true')
     } catch {
       /* ignore storage errors */
     }
   }
 
-  const handleAnswerQuiz3 = (key: string) => {
-    setQuiz3Answer(key)
+  const handleSelectQuiz3 = (key: string) => {
+    setQuiz3Selected(key)
+  }
+  const handleCheckQuiz3 = () => {
+    if (!quiz3Selected) return
+    setQuiz3Answer(quiz3Selected)
     setQuiz3Submitted(true)
     try {
-      localStorage.setItem('asb_theory_q3_ans', key)
+      localStorage.setItem('asb_theory_q3_ans', quiz3Selected)
       localStorage.setItem('asb_theory_q3_sub', 'true')
     } catch {
       /* ignore storage errors */
     }
   }
 
-  const handleAnswerQuiz4 = (key: string) => {
-    setQuiz4Answer(key)
+  const handleSelectQuiz4 = (key: string) => {
+    setQuiz4Selected(key)
+  }
+  const handleCheckQuiz4 = () => {
+    if (!quiz4Selected) return
+    setQuiz4Answer(quiz4Selected)
     setQuiz4Submitted(true)
     try {
-      localStorage.setItem('asb_theory_q4_ans', key)
+      localStorage.setItem('asb_theory_q4_ans', quiz4Selected)
       localStorage.setItem('asb_theory_q4_sub', 'true')
     } catch {
       /* ignore storage errors */
@@ -767,51 +1003,47 @@ export function TheorySection() {
             </div>
 
             {/* Uji Pemahaman Inkuiri Pengantar */}
-            <div className="theory-check-box">
-              <div className="check-box-header">
-                <span className="check-box-badge">Uji Nalar Inkuiri</span>
-                <h4 className="check-box-title">Pemantik Pengantar: Identifikasi Sifat Larutan &amp; Ion</h4>
-              </div>
-              <p className="check-question-text">
-                Di laboratorium kimia, seorang siswa menguji larutan X yang tidak berwarna. Larutan tersebut mengubah kertas lakmus biru menjadi merah, menghasilkan gelembung gas saat direaksikan dengan lempeng seng (Zn), dan meningkatkan konsentrasi ion hidronium (<code>H₃O⁺</code>) dalam air. Berdasarkan karakteristik umum tersebut, zat X tergolong sebagai...
-              </p>
-              <div className="check-options-list">
-                {[
-                  { key: 'A', text: 'Larutan basa kuat yang melepaskan ion hidroksida.' },
-                  { key: 'B', text: 'Larutan asam yang meningkatkan ion hidronium.' },
-                  { key: 'C', text: 'Larutan netral murni yang tidak terionisasi.' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`check-option-item ${quiz0Answer === opt.key ? 'selected' : ''}`}
-                    onClick={() => handleAnswerQuiz0(opt.key)}
-                  >
-                    <strong>{opt.key}.</strong>
-                    <span>{opt.text}</span>
-                  </button>
-                ))}
-              </div>
-              {quiz0Submitted && (
-                <div className={`check-feedback-box ${quiz0Answer === 'B' ? 'correct' : 'incorrect'}`}>
-                  {quiz0Answer === 'B' ? (
-                    <div>
-                      <strong>✓ Analisis Tepat Sekali!</strong> Karakteristik menghasilkan ion <code>H₃O⁺</code>, memerahkan kertas lakmus biru, dan bereaksi dengan logam aktif melepaskan gas hidrogen (<code>H₂↑</code>) merupakan sifat khas dari <strong>larutan asam</strong>.
-                    </div>
-                  ) : (
-                    <div>
-                      <strong>Perlu Refleksi:</strong> Perhatikan efek pada lakmus biru yang berubah menjadi merah serta pembentukan ion <code>H₃O⁺</code> dalam air. Karakteristik ini membuktikan bahwa larutan bersifat asam. Jawaban yang tepat adalah <strong>B</strong>.
-                    </div>
-                  )}
+            <TheoryInquiryBox
+              title="Pemantik Pengantar: Identifikasi Sifat Larutan & Ion"
+              question={
+                <>
+                  Di laboratorium kimia, seorang siswa menguji larutan X yang tidak berwarna. Larutan tersebut mengubah kertas lakmus biru menjadi merah, menghasilkan gelembung gas saat direaksikan dengan lempeng seng (Zn), dan meningkatkan konsentrasi ion hidronium (<code>H₃O⁺</code>) dalam air. Berdasarkan karakteristik umum tersebut, zat X tergolong sebagai...
+                </>
+              }
+              options={[
+                { key: 'A', text: 'Larutan basa kuat yang melepaskan ion hidroksida.' },
+                { key: 'B', text: 'Larutan asam yang meningkatkan ion hidronium.' },
+                { key: 'C', text: 'Larutan netral murni yang tidak terionisasi.' },
+                { key: 'D', text: 'Larutan garam amfiprotik yang tidak mengubah konsentrasi ion hidronium.' },
+                { key: 'E', text: 'Pelarut organik non-polar yang tidak dapat menghantarkan arus listrik.' },
+              ]}
+              correctKey="B"
+              selectedKey={quiz0Selected}
+              submittedKey={quiz0Answer}
+              isSubmitted={quiz0Submitted}
+              onSelect={handleSelectQuiz0}
+              onCheck={handleCheckQuiz0}
+              onNavigateNext={() => handleNavigateNext('teori')}
+              nextLabel="02 • 3 Teori Para Ahli"
+              correctExplanation={
+                <div>
+                  <strong>✓ Analisis Tepat Sekali!</strong> Karakteristik menghasilkan ion <code>H₃O⁺</code>, memerahkan kertas lakmus biru, dan bereaksi dengan logam aktif melepaskan gas hidrogen (<code>H₂↑</code>) merupakan sifat khas dari <strong>larutan asam</strong>.
                 </div>
-              )}
-            </div>
+              }
+              incorrectExplanation={
+                <div>
+                  <strong>Petunjuk &amp; Pembahasan Ilmiah:</strong> Perhatikan efek pada lakmus biru yang berubah menjadi merah serta pembentukan ion <code>H₃O⁺</code> dalam air. Karakteristik ini membuktikan bahwa larutan bersifat asam. Jawaban yang tepat adalah <strong>B: Larutan asam yang meningkatkan ion hidronium</strong>.
+                </div>
+              }
+            />
 
             {/* Tombol Navigasi ke Materi Teori Berikutnya (3 Teori Para Ahli) */}
             <TheoryNextNav
               currentTab="pengantar"
               onNavigateNext={handleNavigateNext}
               onBackToList={handleBackToMaterialList}
+              isLocked={!quiz0Submitted}
+              lockedMessage="Selesaikan soal pemantik 'Pemantik Pengantar' di atas dan klik 'Cek Jawaban' untuk membuka akses materi 02."
             />
           </div>
         )}
@@ -963,53 +1195,49 @@ export function TheorySection() {
               </div>
             </div>
 
-            {/* Uji Pemahaman Inkuiri Tab 1 */}
-            <div className="theory-check-box">
-              <div className="check-box-header">
-                <span className="check-box-badge">Uji Nalar Inkuiri</span>
-                <h4 className="check-box-title">Pemantik Konsep 1: Donor & Akseptor Proton</h4>
-              </div>
-              <p className="check-question-text">
-                Dalam reaksi kesetimbangan: <code>CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)</code>,
-                manakah spesi yang bertindak sebagai basa Brønsted–Lowry beserta pasangan asam konjugasinya?
-              </p>
-              <div className="check-options-list">
-                {[
-                  { key: 'A', text: 'Spesi CH₃COOH bertindak sebagai basa dan CH₃COO⁻ sebagai asam konjugasi.' },
-                  { key: 'B', text: 'Spesi H₂O bertindak sebagai basa dan H₃O⁺ sebagai asam konjugasi.' },
-                  { key: 'C', text: 'Spesi CH₃COO⁻ bertindak sebagai basa dan H₂O sebagai asam konjugasi.' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`check-option-item ${quiz1Answer === opt.key ? 'selected' : ''}`}
-                    onClick={() => handleAnswerQuiz1(opt.key)}
-                  >
-                    <strong>{opt.key}.</strong>
-                    <span>{opt.text}</span>
-                  </button>
-                ))}
-              </div>
-              {quiz1Submitted && (
-                <div className={`check-feedback-box ${quiz1Answer === 'B' ? 'correct' : 'incorrect'}`}>
-                  {quiz1Answer === 'B' ? (
-                    <div>
-                      <strong>✓ Tepat Sekali!</strong> Molekul air (<code>H₂O</code>) menerima satu proton <code>H⁺</code> dari asam asetat sehingga bertindak sebagai basa Brønsted–Lowry. Spesi <code>H₃O⁺</code> yang terbentuk setelah menerima proton merupakan pasangan asam konjugasinya.
-                    </div>
-                  ) : (
-                    <div>
-                      <strong>Perlu Refleksi:</strong> Perhatikan arah transfer proton. <code>CH₃COOH</code> melepaskan <code>H⁺</code> (donor proton = asam), sedangkan <code>H₂O</code> menerima <code>H⁺</code> tersebut (akseptor proton = basa). Jawaban yang tepat adalah <strong>B</strong>.
-                    </div>
-                  )}
+            {/* Uji Pemahaman Inkuiri Tab 2 */}
+            <TheoryInquiryBox
+              title="Pemantik Konsep 1: Donor & Akseptor Proton"
+              question={
+                <>
+                  Dalam reaksi kesetimbangan: <code>CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)</code>,
+                  manakah spesi yang bertindak sebagai basa Brønsted–Lowry beserta pasangan asam konjugasinya?
+                </>
+              }
+              options={[
+                { key: 'A', text: 'Spesi CH₃COOH bertindak sebagai basa dan CH₃COO⁻ sebagai asam konjugasi.' },
+                { key: 'B', text: 'Spesi H₂O bertindak sebagai basa dan H₃O⁺ sebagai asam konjugasi.' },
+                { key: 'C', text: 'Spesi CH₃COO⁻ bertindak sebagai basa dan H₂O sebagai asam konjugasi.' },
+                { key: 'D', text: 'Spesi H₃O⁺ bertindak sebagai basa dan CH₃COOH sebagai asam konjugasi.' },
+                { key: 'E', text: 'Spesi CH₃COOH bertindak sebagai basa dan H₃O⁺ sebagai asam konjugasi.' },
+              ]}
+              correctKey="B"
+              selectedKey={quiz1Selected}
+              submittedKey={quiz1Answer}
+              isSubmitted={quiz1Submitted}
+              onSelect={handleSelectQuiz1}
+              onCheck={handleCheckQuiz1}
+              onNavigateNext={() => handleNavigateNext('sifat')}
+              nextLabel="03 • Sifat Fisis & Kimia"
+              correctExplanation={
+                <div>
+                  <strong>✓ Tepat Sekali!</strong> Molekul air (<code>H₂O</code>) menerima satu proton <code>H⁺</code> dari asam asetat sehingga bertindak sebagai basa Brønsted–Lowry (akseptor proton). Spesi <code>H₃O⁺</code> yang terbentuk setelah menerima proton merupakan pasangan asam konjugasinya.
                 </div>
-              )}
-            </div>
+              }
+              incorrectExplanation={
+                <div>
+                  <strong>Petunjuk &amp; Pembahasan Ilmiah:</strong> Perhatikan arah transfer proton. <code>CH₃COOH</code> melepaskan <code>H⁺</code> (donor proton = asam), sedangkan <code>H₂O</code> menerima <code>H⁺</code> tersebut (akseptor proton = basa). Jawaban yang tepat adalah <strong>B: Spesi H₂O bertindak sebagai basa dan H₃O⁺ sebagai asam konjugasi</strong>.
+                </div>
+              }
+            />
 
             {/* Tombol Navigasi ke Materi Teori Berikutnya */}
             <TheoryNextNav
               currentTab="teori"
               onNavigateNext={handleNavigateNext}
               onBackToList={handleBackToMaterialList}
+              isLocked={!quiz1Submitted}
+              lockedMessage="Selesaikan soal pemantik 'Pemantik Konsep 1' di atas dan klik 'Cek Jawaban' untuk membuka akses materi 03."
             />
           </div>
         )}
@@ -1076,52 +1304,48 @@ export function TheorySection() {
               </div>
             </div>
 
-            {/* Uji Pemahaman Inkuiri Tab 2 */}
-            <div className="theory-check-box">
-              <div className="check-box-header">
-                <span className="check-box-badge">Uji Nalar Inkuiri</span>
-                <h4 className="check-box-title">Pemantik Konsep 2: Daya Hantar & Derajat Ionisasi</h4>
-              </div>
-              <p className="check-question-text">
-                Larutan HCl 0.1 M dan larutan CH₃COOH 0.1 M sama-sama bersifat asam dan memiliki molaritas yang identik. Namun, mengapa lampu alat uji elektrolit menyala jauh lebih terang pada larutan HCl dibanding CH₃COOH?
-              </p>
-              <div className="check-options-list">
-                {[
-                  { key: 'A', text: 'Larutan HCl terionisasi sempurna menghasilkan kerapatan ion bebas yang jauh lebih tinggi.' },
-                  { key: 'B', text: 'Larutan HCl memiliki massa molekul relatif yang lebih besar dalam mengalirkan arus listrik.' },
-                  { key: 'C', text: 'Larutan HCl mengandung atom klorida yang mampu menyerap energi listrik dari kedua elektrode.' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`check-option-item ${quiz2Answer === opt.key ? 'selected' : ''}`}
-                    onClick={() => handleAnswerQuiz2(opt.key)}
-                  >
-                    <strong>{opt.key}.</strong>
-                    <span>{opt.text}</span>
-                  </button>
-                ))}
-              </div>
-              {quiz2Submitted && (
-                <div className={`check-feedback-box ${quiz2Answer === 'A' ? 'correct' : 'incorrect'}`}>
-                  {quiz2Answer === 'A' ? (
-                    <div>
-                      <strong>✓ Analisis Tepat!</strong> HCl adalah asam kuat yang terurai 100% menjadi ion-ion bebas (<code>H⁺</code> dan <code>Cl⁻</code>). Semakin rapat muatan ion bebas per satuan volume, semakin tinggi konduktivitas listrik larutan. Asam asetat hanya terionisasi sekitar 1%, sehingga ion penghantar listriknya sedikit.
-                    </div>
-                  ) : (
-                    <div>
-                      <strong>Perlu Refleksi:</strong> Daya hantar listrik larutan ditentukan oleh konsentrasi ion bebas yang bergerak, bukan oleh massa molar molekul. Jawaban yang tepat adalah <strong>A</strong>.
-                    </div>
-                  )}
+            {/* Uji Pemahaman Inkuiri Tab 3 */}
+            <TheoryInquiryBox
+              title="Pemantik Konsep 2: Daya Hantar & Derajat Ionisasi"
+              question={
+                <>
+                  Larutan HCl 0.1 M dan larutan CH₃COOH 0.1 M sama-sama bersifat asam dan memiliki molaritas yang identik. Namun, mengapa lampu alat uji elektrolit menyala jauh lebih terang pada larutan HCl dibanding CH₃COOH?
+                </>
+              }
+              options={[
+                { key: 'A', text: 'Larutan HCl terionisasi sempurna menghasilkan kerapatan ion bebas yang jauh lebih tinggi.' },
+                { key: 'B', text: 'Larutan HCl memiliki massa molekul relatif yang lebih besar dalam mengalirkan arus listrik.' },
+                { key: 'C', text: 'Larutan HCl mengandung atom klorida yang mampu menyerap energi listrik dari kedua elektrode.' },
+                { key: 'D', text: 'Larutan HCl memiliki viskositas pelarut yang lebih rendah sehingga ion bergerak tanpa hambatan.' },
+                { key: 'E', text: 'Larutan HCl memiliki ikatan hidrogen intermolekuler yang lebih kuat dibanding molekul asam asetat.' },
+              ]}
+              correctKey="A"
+              selectedKey={quiz2Selected}
+              submittedKey={quiz2Answer}
+              isSubmitted={quiz2Submitted}
+              onSelect={handleSelectQuiz2}
+              onCheck={handleCheckQuiz2}
+              onNavigateNext={() => handleNavigateNext('kehidupan')}
+              nextLabel="04 • Aplikasi Sehari-hari"
+              correctExplanation={
+                <div>
+                  <strong>✓ Analisis Tepat!</strong> HCl adalah asam kuat yang terurai 100% menjadi ion-ion bebas (<code>H⁺</code> dan <code>Cl⁻</code>). Semakin rapat muatan ion bebas per satuan volume, semakin tinggi konduktivitas listrik larutan. Asam asetat hanya terionisasi sekitar 1%, sehingga ion penghantar listriknya sedikit.
                 </div>
-              )}
-            </div>
+              }
+              incorrectExplanation={
+                <div>
+                  <strong>Petunjuk &amp; Pembahasan Ilmiah:</strong> Daya hantar listrik larutan ditentukan oleh konsentrasi ion bebas yang bergerak di dalam larutan, bukan oleh massa molar molekul atau viskositas. Jawaban yang tepat adalah <strong>A: Larutan HCl terionisasi sempurna menghasilkan kerapatan ion bebas yang jauh lebih tinggi</strong>.
+                </div>
+              }
+            />
 
             {/* Tombol Navigasi ke Materi Teori Berikutnya */}
             <TheoryNextNav
               currentTab="sifat"
               onNavigateNext={handleNavigateNext}
               onBackToList={handleBackToMaterialList}
+              isLocked={!quiz2Submitted}
+              lockedMessage="Selesaikan soal pemantik 'Pemantik Konsep 2' di atas dan klik 'Cek Jawaban' untuk membuka akses materi 04."
             />
           </div>
         )}
@@ -1141,7 +1365,16 @@ export function TheorySection() {
 
             <div className="everyday-grid">
               <div className="everyday-card">
-                <div className="everyday-icon">🫀</div>
+                <div className="everyday-icon everyday-icon-svg" title="Organ Lambung Manusia (Lambung & Asam Klorida HCl)">
+                  <img
+                    src="/illustrations/lambung-human-stomach.svg"
+                    alt="Ilustrasi Organ Lambung Manusia Pencerna Makanan"
+                    className="stomach-img-icon"
+                    width="40"
+                    height="40"
+                    loading="lazy"
+                  />
+                </div>
                 <div className="everyday-content">
                   <span className="everyday-type acid">Asam Mineral Kuat</span>
                   <h4>Asam Klorida (HCl) di Lambung</h4>
@@ -1213,52 +1446,48 @@ export function TheorySection() {
               </div>
             </div>
 
-            {/* Uji Pemahaman Inkuiri Tab 3 */}
-            <div className="theory-check-box">
-              <div className="check-box-header">
-                <span className="check-box-badge">Uji Nalar Inkuiri</span>
-                <h4 className="check-box-title">Pemantik Konsep 3: Mengapa Antasida Menggunakan Mg(OH)₂?</h4>
-              </div>
-              <p className="check-question-text">
-                Baik NaOH maupun Mg(OH)₂ sama-sama merupakan basa. Mengapa formulasi obat sakit maag menggunakan Mg(OH)₂ yang sukar larut, bukan larutan NaOH?
-              </p>
-              <div className="check-options-list">
-                {[
-                  { key: 'A', text: 'Senyawa Mg(OH)₂ sukar larut sehingga bekerja aman tanpa sifat kaustik yang merusak mukosa lambung.' },
-                  { key: 'B', text: 'Senyawa Mg(OH)₂ bereaksi jauh lebih lambat sehingga tidak menghasilkan senyawa garam di lambung.' },
-                  { key: 'C', text: 'Senyawa Mg(OH)₂ memiliki pH netral sehingga tidak mempengaruhi fungsi kerja enzim pencernaan.' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`check-option-item ${quiz3Answer === opt.key ? 'selected' : ''}`}
-                    onClick={() => handleAnswerQuiz3(opt.key)}
-                  >
-                    <strong>{opt.key}.</strong>
-                    <span>{opt.text}</span>
-                  </button>
-                ))}
-              </div>
-              {quiz3Submitted && (
-                <div className={`check-feedback-box ${quiz3Answer === 'A' ? 'correct' : 'incorrect'}`}>
-                  {quiz3Answer === 'A' ? (
-                    <div>
-                      <strong>✓ Tepat Sekali!</strong> NaOH adalah basa kuat yang sangat mudah larut dan bersifat kaustik ekstrem sehingga dapat merusak mukosa lambung dan memicu perforasi. Mg(OH)₂ berupa suspensi basa sukar larut yang bertindak sebagai penyangga (*buffer-like action*), hanya bereaksi ketika asam berlebih hadir.
-                    </div>
-                  ) : (
-                    <div>
-                      <strong>Perlu Refleksi:</strong> NaOH bereaksi sangat cepat dan eksotermik dengan asam lambung, tetapi sifat kaustiknya mematikan sel jaringan. Pilihan tepat adalah <strong>A</strong>.
-                    </div>
-                  )}
+            {/* Uji Pemahaman Inkuiri Tab 4 */}
+            <TheoryInquiryBox
+              title="Pemantik Konsep 3: Mengapa Antasida Menggunakan Mg(OH)₂?"
+              question={
+                <>
+                  Baik NaOH maupun Mg(OH)₂ sama-sama merupakan basa. Mengapa formulasi obat sakit maag menggunakan Mg(OH)₂ yang sukar larut, bukan larutan NaOH?
+                </>
+              }
+              options={[
+                { key: 'A', text: 'Senyawa Mg(OH)₂ sukar larut sehingga bekerja aman tanpa sifat kaustik yang merusak mukosa lambung.' },
+                { key: 'B', text: 'Senyawa Mg(OH)₂ bereaksi jauh lebih lambat sehingga tidak menghasilkan senyawa garam di lambung.' },
+                { key: 'C', text: 'Senyawa Mg(OH)₂ memiliki pH netral sehingga tidak mempengaruhi fungsi kerja enzim pencernaan.' },
+                { key: 'D', text: 'Senyawa Mg(OH)₂ melepaskan gas hidrogen saat bereaksi dengan asam klorida lambung.' },
+                { key: 'E', text: 'Senyawa Mg(OH)₂ memiliki kelarutan yang sangat tinggi sehingga langsung diserap dinding usus halus.' },
+              ]}
+              correctKey="A"
+              selectedKey={quiz3Selected}
+              submittedKey={quiz3Answer}
+              isSubmitted={quiz3Submitted}
+              onSelect={handleSelectQuiz3}
+              onCheck={handleCheckQuiz3}
+              onNavigateNext={() => handleNavigateNext('netralisasi')}
+              nextLabel="05 • Reaksi Netralisasi"
+              correctExplanation={
+                <div>
+                  <strong>✓ Tepat Sekali!</strong> NaOH adalah basa kuat yang sangat mudah larut dan bersifat kaustik ekstrem sehingga dapat merusak mukosa lambung dan memicu perforasi lambung. Sebaliknya, Mg(OH)₂ berupa suspensi basa sukar larut yang bertindak sebagai penyangga (<em>buffer-like action</em>), aman dan bertahap bereaksi hanya saat ada kelebihan asam klorida lambung.
                 </div>
-              )}
-            </div>
+              }
+              incorrectExplanation={
+                <div>
+                  <strong>Petunjuk &amp; Pembahasan Ilmiah:</strong> NaOH bereaksi sangat cepat dan melepaskan panas tinggi serta bersifat kaustik korosif yang merusak mukosa lambung. Pilihan yang aman bagi lambung adalah Mg(OH)₂ karena sifatnya yang sukar larut sehingga melepaskan ion hidroksida secara terkontrol tanpa merusak lambung. Jawaban yang tepat adalah <strong>A: Senyawa Mg(OH)₂ sukar larut sehingga bekerja aman tanpa sifat kaustik yang merusak mukosa lambung</strong>.
+                </div>
+              }
+            />
 
             {/* Tombol Navigasi ke Materi Teori Berikutnya */}
             <TheoryNextNav
               currentTab="kehidupan"
               onNavigateNext={handleNavigateNext}
               onBackToList={handleBackToMaterialList}
+              isLocked={!quiz3Submitted}
+              lockedMessage="Selesaikan soal pemantik 'Pemantik Konsep 3' di atas dan klik 'Cek Jawaban' untuk membuka akses materi 05."
             />
           </div>
         )}
@@ -1325,52 +1554,49 @@ export function TheorySection() {
               </div>
             </div>
 
-            {/* Uji Pemahaman Inkuiri Tab 4 */}
-            <div className="theory-check-box">
-              <div className="check-box-header">
-                <span className="check-box-badge">Uji Nalar Inkuiri</span>
-                <h4 className="check-box-title">Pemantik Konsep 4: Hakikat Reaksi Penetralan</h4>
-              </div>
-              <p className="check-question-text">
-                Pada reaksi antara asam nitrat (HNO₃) dan kalium hidroksida (KOH), persamaan reaksi ion bersih (net ionic equation) yang menggambarkan proses kimia yang sesungguhnya terjadi adalah...
-              </p>
-              <div className="check-options-list">
-                {[
-                  { key: 'A', text: 'Reaksi ion bersih adalah K⁺(aq) + NO₃⁻(aq) → KNO₃(aq).' },
-                  { key: 'B', text: 'Reaksi ion bersih adalah H⁺(aq) + OH⁻(aq) → H₂O(l).' },
-                  { key: 'C', text: 'Reaksi ion bersih adalah K⁺(aq) + OH⁻(aq) → KOH(aq).' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`check-option-item ${quiz4Answer === opt.key ? 'selected' : ''}`}
-                    onClick={() => handleAnswerQuiz4(opt.key)}
-                  >
-                    <strong>{opt.key}.</strong>
-                    <span>{opt.text}</span>
-                  </button>
-                ))}
-              </div>
-              {quiz4Submitted && (
-                <div className={`check-feedback-box ${quiz4Answer === 'B' ? 'correct' : 'incorrect'}`}>
-                  {quiz4Answer === 'B' ? (
-                    <div>
-                      <strong>✓ Sempurna!</strong> Ion <code>K⁺</code> dan <code>NO₃⁻</code> hanyalah ion penonton (*spectator ions*) yang tetap terlarut dan tidak mengalami perubahan kimia. Hakikat reaksi penetralan asam-basa kuat adalah pembentukan molekul air netral dari ion <code>H⁺</code> dan <code>OH⁻</code>.
-                    </div>
-                  ) : (
-                    <div>
-                      <strong>Perlu Refleksi:</strong> Garam KNO₃ tetap terurai sebagai ion-ion bebas dalam air dan tidak mengendap. Inti reaksi netralisasi adalah <code>H⁺ + OH⁻ → H₂O</code>. Pilihan tepat adalah <strong>B</strong>.
-                    </div>
-                  )}
+            {/* Uji Pemahaman Inkuiri Tab 5 */}
+            <TheoryInquiryBox
+              title="Pemantik Konsep 4: Hakikat Reaksi Penetralan"
+              question={
+                <>
+                  Pada reaksi antara asam nitrat (HNO₃) dan kalium hidroksida (KOH), persamaan reaksi ion bersih (<em>net ionic equation</em>) yang menggambarkan proses kimia yang sesungguhnya terjadi adalah...
+                </>
+              }
+              options={[
+                { key: 'A', text: 'Reaksi ion bersih adalah K⁺(aq) + NO₃⁻(aq) → KNO₃(aq).' },
+                { key: 'B', text: 'Reaksi ion bersih adalah H⁺(aq) + OH⁻(aq) → H₂O(l).' },
+                { key: 'C', text: 'Reaksi ion bersih adalah K⁺(aq) + OH⁻(aq) → KOH(aq).' },
+                { key: 'D', text: 'Reaksi ion bersih adalah HNO₃(aq) + KOH(aq) → KNO₃(s) + H₂O(l).' },
+                { key: 'E', text: 'Reaksi ion bersih adalah H⁺(aq) + NO₃⁻(aq) + K⁺(aq) + OH⁻(aq) → K⁺(aq) + NO₃⁻(aq) + H₂O(l).' },
+              ]}
+              correctKey="B"
+              selectedKey={quiz4Selected}
+              submittedKey={quiz4Answer}
+              isSubmitted={quiz4Submitted}
+              onSelect={handleSelectQuiz4}
+              onCheck={handleCheckQuiz4}
+              onNavigateNext={handleBackToMaterialList}
+              nextLabel="Selesai & Kembali ke Pengantar"
+              isLastTab={true}
+              correctExplanation={
+                <div>
+                  <strong>✓ Sempurna!</strong> Ion <code>K⁺</code> dan <code>NO₃⁻</code> hanyalah ion penonton (<em>spectator ions</em>) yang tetap terlarut bebas dan tidak mengalami perubahan kimia sejati. Hakikat reaksi penetralan asam-basa kuat adalah pembentukan molekul air netral dari ion <code>H⁺</code> dan <code>OH⁻</code>: <code>H⁺(aq) + OH⁻(aq) → H₂O(l)</code>.
                 </div>
-              )}
-            </div>
+              }
+              incorrectExplanation={
+                <div>
+                  <strong>Petunjuk &amp; Pembahasan Ilmiah:</strong> Garam KNO₃ tetap terurai sebagai ion-ion bebas dalam air dan tidak mengendap. Inti reaksi netralisasi sesungguhnya hanyalah penggabungan ion hidrogen dan hidroksida membentuk molekul air netral. Jawaban yang tepat adalah <strong>B: Reaksi ion bersih adalah H⁺(aq) + OH⁻(aq) → H₂O(l)</strong>.
+                </div>
+              }
+            />
 
             {/* Tombol Navigasi ke Materi Teori Berikutnya (Materi Terakhir: Kembali ke Daftar Materi) */}
             <TheoryNextNav
               currentTab="netralisasi"
               onNavigateNext={handleNavigateNext}
               onBackToList={handleBackToMaterialList}
+              isLocked={!quiz4Submitted}
+              lockedMessage="Selesaikan soal pemantik 'Pemantik Konsep 4' di atas dan klik 'Cek Jawaban' untuk menyelesaikan seluruh materi teori."
             />
           </div>
         )}
