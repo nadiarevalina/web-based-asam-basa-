@@ -133,7 +133,7 @@ export function HeroSection({
                 className="btn btn-outline-cyan hero-guide-btn"
                 onClick={onOpenGuide}
                 id="hero-guide-btn"
-                title="Buka Prosedur Penggunaan Inkuiri Terbimbing (6 Tahap)"
+                title="Buka Prosedur Penggunaan Inkuiri Terbimbing (7 Tahap)"
               >
                 <span style={{ fontSize: '16px', marginRight: '6px' }}>💡</span>
                 <span>Petunjuk Prosedur</span>

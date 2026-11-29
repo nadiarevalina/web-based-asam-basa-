@@ -12,17 +12,76 @@ interface InquiryStageInfo {
   step: number
   name: string
   shortLabel: string
+  syntaxLabel: string
+  title: string
   icon: string
-  color: string
+  themeClass: string
 }
 
 const INQUIRY_STAGES: InquiryStageInfo[] = [
-  { step: 1, name: 'Orientasi', shortLabel: 'Orientasi', icon: '🌟', color: 'stage-warm' },
-  { step: 2, name: 'Merumuskan Masalah', shortLabel: 'Masalah', icon: '❓', color: 'stage-orange' },
-  { step: 3, name: 'Merumuskan Hipotesis', shortLabel: 'Hipotesis', icon: '💡', color: 'stage-amber' },
-  { step: 4, name: 'Mengumpulkan Data', shortLabel: 'Eksplorasi', icon: '🧪', color: 'stage-blue' },
-  { step: 5, name: 'Menguji Hipotesis', shortLabel: 'Pengujian', icon: '⚖️', color: 'stage-sky' },
-  { step: 6, name: 'Menarik Kesimpulan', shortLabel: 'Kesimpulan', icon: '🎯', color: 'stage-cyan' },
+  {
+    step: 1,
+    name: 'Orientasi',
+    shortLabel: 'Orientasi',
+    syntaxLabel: 'TAHAP 1. ORIENTASI (ENGAGE)',
+    title: 'Mengenali Fenomena Asam dan Basa',
+    icon: '🌟',
+    themeClass: 'stage-warm-acid',
+  },
+  {
+    step: 2,
+    name: 'Merumuskan Masalah',
+    shortLabel: 'Masalah',
+    syntaxLabel: 'TAHAP 2. MERUMUSKAN MASALAH (QUESTIONING)',
+    title: 'Menemukan dan Merumuskan Masalah',
+    icon: '❓',
+    themeClass: 'stage-orange-acid',
+  },
+  {
+    step: 3,
+    name: 'Merumuskan Hipotesis',
+    shortLabel: 'Hipotesis',
+    syntaxLabel: 'TAHAP 3. MERUMUSKAN HIPOTESIS (HYPOTHESIS FORMULATION)',
+    title: 'Membuat Dugaan Sementara',
+    icon: '💡',
+    themeClass: 'stage-amber-acid',
+  },
+  {
+    step: 4,
+    name: 'Mengumpulkan Data',
+    shortLabel: 'Lab Virtual',
+    syntaxLabel: 'TAHAP 4. MENGUMPULKAN DATA (DATA COLLECTION / EXPLORE)',
+    title: 'Melakukan Penyelidikan melalui Laboratorium Virtual',
+    icon: '🧪',
+    themeClass: 'stage-base-blue',
+  },
+  {
+    step: 5,
+    name: 'Menganalisis Data',
+    shortLabel: 'Analisis',
+    syntaxLabel: 'TAHAP 5. MENGANALISIS DATA DAN MENGUJI HIPOTESIS (DATA ANALYSIS / EXPLAIN)',
+    title: 'Menganalisis Hasil Penyelidikan',
+    icon: '📊',
+    themeClass: 'stage-sky-blue',
+  },
+  {
+    step: 6,
+    name: 'Menarik Kesimpulan',
+    shortLabel: 'Kesimpulan',
+    syntaxLabel: 'TAHAP 6. MENARIK KESIMPULAN (CONCLUSION / ELABORATE)',
+    title: 'Menyusun Kesimpulan dan Menerapkan Konsep',
+    icon: '🎯',
+    themeClass: 'stage-teal-blue',
+  },
+  {
+    step: 7,
+    name: 'Evaluasi',
+    shortLabel: 'Evaluasi',
+    syntaxLabel: 'TAHAP 7. EVALUASI (EVALUATE)',
+    title: 'Mengukur Pemahaman melalui Kuis Mandiri',
+    icon: '🏆',
+    themeClass: 'stage-gold-yellow',
+  },
 ]
 
 export function OnboardingModal({
@@ -32,6 +91,8 @@ export function OnboardingModal({
   onClose,
 }: OnboardingModalProps) {
   const [currentStep, setCurrentStep] = useState<number>(1)
+  const [maxStepReached, setMaxStepReached] = useState<number>(1)
+  const [readSteps, setReadSteps] = useState<Set<number>>(() => new Set<number>())
   const [agreementChecked, setAgreementChecked] = useState<boolean>(false)
   const [hypothesisText, setHypothesisText] = useState<string>(() => {
     if (typeof window === 'undefined') return ''
@@ -50,6 +111,15 @@ export function OnboardingModal({
     } catch {
       // ignore storage error
     }
+  }
+
+  // Tandai langkah saat ini sebagai telah dibaca
+  const handleConfirmRead = (step: number) => {
+    setReadSteps((prev) => {
+      const next = new Set(prev)
+      next.add(step)
+      return next
+    })
   }
 
   // Cegah scroll pada body saat modal terbuka
@@ -81,20 +151,35 @@ export function OnboardingModal({
 
   if (!isOpen) return null
 
+  const currentStageInfo = INQUIRY_STAGES[currentStep - 1]
+  const isCurrentStepRead = readSteps.has(currentStep)
+  const progressPercent = Math.round((currentStep / 7) * 100)
+
   const handleNext = () => {
-    if (currentStep < 6) {
-      setCurrentStep((prev) => prev + 1)
+    if (currentStep < 7) {
+      const nextStep = currentStep + 1
+      setCurrentStep(nextStep)
+      setMaxStepReached((prev) => Math.max(prev, nextStep))
+      // Scroll body modal kembali ke atas
+      const scrollBody = document.querySelector('.onboarding-body-scroll')
+      if (scrollBody) {
+        scrollBody.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     }
   }
 
   const handlePrev = () => {
     if (currentStep > 1) {
       setCurrentStep((prev) => prev - 1)
+      const scrollBody = document.querySelector('.onboarding-body-scroll')
+      if (scrollBody) {
+        scrollBody.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     }
   }
 
   const handleFinish = () => {
-    if (currentStep === 6 && agreementChecked) {
+    if (currentStep === 7 && agreementChecked) {
       try {
         window.localStorage.setItem('asambasa_onboarding_completed', 'true')
       } catch {
@@ -109,7 +194,7 @@ export function OnboardingModal({
       className="onboarding-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="onboarding-title"
+      aria-labelledby="onboarding-main-title"
       onClick={(e) => {
         // Hanya izinkan klik luar jika BUKAN mode wajib
         if (!isMandatory && e.target === e.currentTarget && onClose) {
@@ -118,46 +203,71 @@ export function OnboardingModal({
       }}
     >
       <div className="onboarding-card-wrapper animate-slide-up">
-        {/* Top Header Card */}
+        {/* Top Header Card: Title, Branding, Progress Bar, & Stepper */}
         <div className="onboarding-header">
-          <div className="onboarding-badge-row">
-            <span className="onboarding-tag">
-              <span className="onboarding-tag-pulse" />
-              Sintaks Inkuiri Terbimbing
-            </span>
-            <span className="onboarding-step-counter">
-              Tahap {currentStep} dari 6
-            </span>
-            {!isMandatory && onClose && (
-              <button
-                type="button"
-                className="onboarding-close-btn"
-                onClick={onClose}
-                aria-label="Tutup Panduan"
-              >
-                ✕
-              </button>
-            )}
+          <div className="onboarding-branding-block">
+            <div className="onboarding-badge-row">
+              <span className="onboarding-tag">
+                <span className="onboarding-tag-pulse" />
+                Inkuiri Terbimbing • Guided Inquiry
+              </span>
+              <span className="onboarding-step-counter">
+                Tahap {currentStep} dari 7
+              </span>
+              {!isMandatory && onClose && (
+                <button
+                  type="button"
+                  className="onboarding-close-btn"
+                  onClick={onClose}
+                  aria-label="Tutup Panduan"
+                  title="Tutup Panduan"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <h1 id="onboarding-main-title" className="onboarding-hero-title">
+              SELAMAT DATANG DI ASAMBASALAB!
+            </h1>
+            <p className="onboarding-hero-subtitle">
+              Panduan Pembelajaran Asam Basa Berbasis Inkuiri Terbimbing
+            </p>
           </div>
 
-          {/* Stepper Progress Bar */}
-          <div className="onboarding-stepper" role="tablist" aria-label="Tahapan Inkuiri Terbimbing">
+          {/* Linear Progress Bar */}
+          <div className="onboarding-linear-progress-track" aria-hidden="true">
+            <div
+              className="onboarding-linear-progress-fill"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          {/* Stepper Progress Bar (7 Tahapan) */}
+          <div className="onboarding-stepper" role="tablist" aria-label="Tahapan Inkuiri Terbimbing (7 Tahap)">
             {INQUIRY_STAGES.map((stage) => {
               const isPast = stage.step < currentStep
               const isCurrent = stage.step === currentStep
+              const isClickable = stage.step <= maxStepReached
+
               return (
                 <div
                   key={stage.step}
                   className={`stepper-node ${isCurrent ? 'active' : ''} ${
                     isPast ? 'completed' : ''
-                  }`}
+                  } ${isClickable ? 'clickable' : 'locked'}`}
                   onClick={() => {
-                    // Izinkan navigasi langsung ke tahap yang sudah dilalui atau tahap berikutnya
-                    if (stage.step <= currentStep) {
+                    if (isClickable) {
                       setCurrentStep(stage.step)
+                      const scrollBody = document.querySelector('.onboarding-body-scroll')
+                      if (scrollBody) {
+                        scrollBody.scrollTo({ top: 0, behavior: 'smooth' })
+                      }
                     }
                   }}
                   title={`Tahap ${stage.step}: ${stage.name}`}
+                  role="tab"
+                  aria-selected={isCurrent}
                 >
                   <div className="stepper-bubble">
                     {isPast ? '✓' : stage.icon}
@@ -172,62 +282,116 @@ export function OnboardingModal({
         {/* Modal Dynamic Body Content */}
         <div className="onboarding-body-scroll">
           {/* =================================================================
-              TAHAP 1: ORIENTASI
+              TAHAP 1: ORIENTASI (ENGAGE)
               ================================================================= */}
           {currentStep === 1 && (
             <div className="onboarding-step-content animate-fade-in">
-              <div className="step-hero-banner warm-acid-theme">
-                <div className="step-hero-icon-wrap">
-                  <span className="step-big-icon">⚗️</span>
-                </div>
-                <div className="step-hero-text">
-                  <span className="step-eyebrow">Tahap 1 Inkuiri Terbimbing</span>
-                  <h2 id="onboarding-title" className="step-main-title">
-                    Selamat Datang di Pembelajaran Asam Basa!
-                  </h2>
+              {/* Sambutan Pengantar Awal */}
+              <div className="onboarding-welcome-callout">
+                <div className="welcome-callout-icon">👋</div>
+                <div className="welcome-callout-text">
+                  <p>
+                    <strong>Selamat datang di AsamBasaLab!</strong> Pada website ini, kamu akan mempelajari konsep asam dan basa melalui kegiatan penyelidikan, pengamatan, percobaan virtual, analisis, dan evaluasi. Ikuti setiap tahapan pembelajaran secara berurutan agar kamu dapat memahami konsep asam basa dengan lebih mudah. Bacalah petunjuk berikut sebelum memulai pembelajaran.
+                  </p>
                 </div>
               </div>
 
-              <div className="onboarding-intro-box">
-                <p className="intro-lead-text">
-                  Selamat datang di website pembelajaran kimia Asam Basa. Melalui website ini, kamu akan mempelajari konsep asam dan basa melalui materi interaktif, simulasi, kegiatan eksplorasi, dan evaluasi. Sebelum memulai pembelajaran, pelajari terlebih dahulu petunjuk penggunaan berikut agar kamu dapat mengikuti seluruh kegiatan dengan baik.
+              {/* Banner Tahap 1 */}
+              <div className="step-hero-banner warm-acid-theme">
+                <div className="step-hero-icon-wrap">
+                  <span className="step-big-icon">🌟</span>
+                </div>
+                <div className="step-hero-text">
+                  <span className="step-eyebrow">TAHAP 1. ORIENTASI (ENGAGE)</span>
+                  <h2 className="step-main-title">Mengenali Fenomena Asam dan Basa</h2>
+                </div>
+              </div>
+
+              {/* Penjelasan untuk Siswa */}
+              <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
+                <p>
+                  Pada tahap awal, kamu akan diperkenalkan dengan fenomena asam dan basa yang sering ditemukan dalam kehidupan sehari-hari. Perhatikan video, gambar, atau fenomena yang disajikan. Amati perbedaan sifat bahan seperti jeruk nipis, cuka, sabun, dan bahan lainnya.
                 </p>
               </div>
 
+              {/* Ilustrasi Kontekstual Bahan Sehari-hari */}
+              <div className="everyday-materials-preview-grid">
+                <div className="material-pill-card acid-pill">
+                  <span className="material-icon">🍋</span>
+                  <div className="material-info">
+                    <strong>Jeruk Nipis</strong>
+                    <span>Asam sitrat alami • Rasa masam</span>
+                  </div>
+                </div>
+                <div className="material-pill-card acid-pill">
+                  <span className="material-icon">🥗</span>
+                  <div className="material-info">
+                    <strong>Cuka Dapur</strong>
+                    <span>Asam asetat (CH₃COOH) • pH rendah</span>
+                  </div>
+                </div>
+                <div className="material-pill-card base-pill">
+                  <span className="material-icon">🧼</span>
+                  <div className="material-info">
+                    <strong>Sabun Mandi</strong>
+                    <span>Basa berbusa • Terasa licin</span>
+                  </div>
+                </div>
+                <div className="material-pill-card base-pill">
+                  <span className="material-icon">💊</span>
+                  <div className="material-info">
+                    <strong>Obat Antasida</strong>
+                    <span>Mg(OH)₂ / Al(OH)₃ • Penawar asam</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Yang Harus Dilakukan Siswa */}
               <div className="onboarding-instruction-card">
                 <div className="instruction-card-title">
                   <span className="instruction-icon">📋</span>
-                  <strong>Petunjuk Penting bagi Siswa:</strong>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
                 </div>
-                <ul className="instruction-list">
+                <ol className="instruction-list-ordered">
                   <li>
                     <span className="list-dot-num">1</span>
-                    <span><strong>Bacalah setiap tahapan prosedur dengan cermat</strong> agar memahami alur dan tujuan kegiatan.</span>
+                    <span>Perhatikan video atau fenomena pemantik yang tersedia di halaman Beranda.</span>
                   </li>
                   <li>
                     <span className="list-dot-num">2</span>
-                    <span><strong>Ikuti urutan kegiatan yang telah disediakan</strong> secara sistematis mulai dari konsep dasar hingga praktikum.</span>
+                    <span>Amati permasalahan yang berkaitan dengan sifat asam dan basa pada bahan di sekitarmu.</span>
                   </li>
                   <li>
                     <span className="list-dot-num">3</span>
-                    <span><strong>Gunakan tombol navigasi</strong> "Kembali" dan "Lanjutkan" untuk berpindah antar tahapan inkuiri.</span>
+                    <span>Bacalah pertanyaan pemantik yang disediakan untuk memicu rasa ingin tahu.</span>
                   </li>
                   <li>
                     <span className="list-dot-num">4</span>
-                    <span><strong>Jangan melewati tahapan</strong> sebelum memahami petunjuk dan konsep pada tahap tersebut.</span>
+                    <span>Pikirkan kemungkinan penyebab fenomena tersebut berdasarkan pengetahuan awal yang kamu miliki.</span>
                   </li>
-                </ul>
+                </ol>
               </div>
 
-              <div className="onboarding-tip-banner">
-                <span className="tip-symbol">💡</span>
-                <span>Prosedur ini dirancang berbasis <strong>Inkuiri Terbimbing</strong> untuk membimbingmu menemukan konsep kimia secara mandiri, kritis, dan menyenangkan.</span>
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Membangkitkan rasa ingin tahu dan menghubungkan pengetahuan awal siswa dengan materi yang akan dipelajari.</p>
+                </div>
+              </div>
+
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Beranda</strong> (Video Fenomena Pemantik &amp; Pertanyaan Pembuka).</span>
               </div>
             </div>
           )}
 
           {/* =================================================================
-              TAHAP 2: MERUMUSKAN MASALAH
+              TAHAP 2: MERUMUSKAN MASALAH (QUESTIONING)
               ================================================================= */}
           {currentStep === 2 && (
             <div className="onboarding-step-content animate-fade-in">
@@ -236,119 +400,167 @@ export function OnboardingModal({
                   <span className="step-big-icon">❓</span>
                 </div>
                 <div className="step-hero-text">
-                  <span className="step-eyebrow">Tahap 2 Inkuiri Terbimbing</span>
-                  <h2 id="onboarding-title" className="step-main-title">
-                    Apa yang Akan Kamu Pelajari?
-                  </h2>
+                  <span className="step-eyebrow">TAHAP 2. MERUMUSKAN MASALAH (QUESTIONING)</span>
+                  <h2 className="step-main-title">Menemukan dan Merumuskan Masalah</h2>
                 </div>
               </div>
 
-              <div className="onboarding-problem-card">
-                <div className="problem-card-header">
-                  <span className="problem-sparkle">🍋 🧼</span>
-                  <span className="problem-badge">Pertanyaan Pemantik Inkuiri</span>
-                </div>
-                <blockquote className="problem-quote">
-                  "Mengapa air jeruk terasa asam, sedangkan air sabun terasa licin? Bagaimana cara mengetahui suatu larutan termasuk asam atau basa secara ilmiah dan aman?"
-                </blockquote>
-              </div>
-
+              {/* Penjelasan untuk Siswa */}
               <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
                 <p>
-                  Pertanyaan tersebut akan menjadi <strong>awal kegiatan penyelidikanmu</strong>. Kamu tidak boleh mencicipi zat kimia sembarangan di laboratorium! Oleh karena itu, kamu akan diarahkan untuk menemukan jawaban melalui materi konseptual, simulasi laboratorium virtual, dan kegiatan eksplorasi indikator yang tersedia di website ini.
+                  Setelah mengamati fenomena, kamu akan diarahkan untuk menemukan permasalahan yang perlu diselidiki. Perhatikan pertanyaan yang tersedia dan pahami hal-hal yang ingin diketahui melalui kegiatan pembelajaran.
                 </p>
               </div>
 
-              <div className="learning-goals-grid">
-                <div className="goal-item-card">
-                  <div className="goal-icon">🎯</div>
-                  <div className="goal-content">
-                    <strong>Tujuan 1: Mengenali Sifat Asam & Basa</strong>
-                    <p>Membedakan karakteristik larutan asam, basa, dan netral melalui indikator lakmus, pH, dan indikator alami.</p>
-                  </div>
-                </div>
+              {/* Kartu Contoh Rumusan Masalah Saintifik */}
+              <div className="problem-highlight-card">
+                <div className="problem-card-badge">Contoh Rumusan Masalah Penyelidikan:</div>
+                <blockquote className="problem-quote-text">
+                  "Bagaimana cara mengidentifikasi sifat keasaman atau kebasaan suatu larutan analit secara aman dan ilmiah tanpa mencicipinya? Serta bagaimana perubahan visual indikator lakmus maupun indikator alami mencerminkan konsentrasi ion H⁺ atau OH⁻ dalam larutan?"
+                </blockquote>
+              </div>
 
-                <div className="goal-item-card">
-                  <div className="goal-icon">📚</div>
-                  <div className="goal-content">
-                    <strong>Tujuan 2: Memahami 3 Teori Asam Basa</strong>
-                    <p>Menjelaskan konsep transfer proton dan pasangan elektron menurut Arrhenius, Brønsted–Lowry, dan Lewis.</p>
-                  </div>
+              {/* Yang Harus Dilakukan Siswa */}
+              <div className="onboarding-instruction-card">
+                <div className="instruction-card-title">
+                  <span className="instruction-icon">📋</span>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
                 </div>
+                <ol className="instruction-list-ordered">
+                  <li>
+                    <span className="list-dot-num">1</span>
+                    <span>Baca permasalahan yang disajikan pada bagian awal modul pembelajaran.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">2</span>
+                    <span>Identifikasi hal-hal yang belum kamu pahami seputar perbedaan sifat asam dan basa.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">3</span>
+                    <span>Perhatikan rumusan masalah yang tersedia agar fokus penyelidikanmu terarah.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">4</span>
+                    <span>Pahami hubungan antara fenomena yang diamati dengan konsep ilmiah asam dan basa.</span>
+                  </li>
+                </ol>
+              </div>
 
-                <div className="goal-item-card">
-                  <div className="goal-icon">🔬</div>
-                  <div className="goal-content">
-                    <strong>Tujuan 3: Eksplorasi Lab & Nilai pH</strong>
-                    <p>Melakukan pengujian virtual secara akurat, menghitung nilai pH, serta menarik kesimpulan berbasis data ilmiah.</p>
-                  </div>
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Membantu siswa mengidentifikasi permasalahan dan menentukan fokus penyelidikan yang jelas.</p>
                 </div>
+              </div>
+
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Beranda</strong> &amp; <strong>Laboratorium Virtual</strong> (Bagian Rumusan Masalah &amp; <em>Research Question</em>).</span>
               </div>
             </div>
           )}
 
           {/* =================================================================
-              TAHAP 3: MERUMUSKAN HIPOTESIS
+              TAHAP 3: MERUMUSKAN HIPOTESIS (HYPOTHESIS FORMULATION)
               ================================================================= */}
           {currentStep === 3 && (
             <div className="onboarding-step-content animate-fade-in">
-              <div className="step-hero-banner amber-theme">
+              <div className="step-hero-banner amber-acid-theme">
                 <div className="step-hero-icon-wrap">
                   <span className="step-big-icon">💡</span>
                 </div>
                 <div className="step-hero-text">
-                  <span className="step-eyebrow">Tahap 3 Inkuiri Terbimbing</span>
-                  <h2 id="onboarding-title" className="step-main-title">
-                    Buat Dugaan Awalmu!
-                  </h2>
+                  <span className="step-eyebrow">TAHAP 3. MERUMUSKAN HIPOTESIS (HYPOTHESIS FORMULATION)</span>
+                  <h2 className="step-main-title">Membuat Dugaan Sementara</h2>
                 </div>
               </div>
 
-              <div className="onboarding-intro-box">
+              {/* Penjelasan untuk Siswa */}
+              <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
                 <p>
-                  Sebelum melakukan eksplorasi di dalam materi dan laboratorium virtual, cobalah membuat <strong>dugaan awal (hipotesis)</strong> berdasarkan pengetahuan atau pengalaman sehari-hari yang telah kamu miliki.
+                  Sebelum melakukan penyelidikan, kamu perlu membuat dugaan sementara terhadap permasalahan yang diberikan. Dugaan tersebut harus didasarkan pada pengamatan dan pengetahuan awal yang kamu miliki.
                 </p>
               </div>
 
+              {/* Yang Harus Dilakukan Siswa */}
+              <div className="onboarding-instruction-card">
+                <div className="instruction-card-title">
+                  <span className="instruction-icon">📋</span>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
+                </div>
+                <ol className="instruction-list-ordered">
+                  <li>
+                    <span className="list-dot-num">1</span>
+                    <span>Perhatikan permasalahan yang akan diselidiki pada larutan sampel yang tersedia.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">2</span>
+                    <span>Buat dugaan sementara mengenai hasil yang mungkin diperoleh saat larutan diuji dengan indikator.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">3</span>
+                    <span>Gunakan pengetahuan awal dan logika sehari-hari untuk mendukung dugaan tersebut.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">4</span>
+                    <span><strong>Jangan khawatir</strong> apabila dugaan awalmu berbeda dengan hasil penyelidikan. Kamu akan membuktikannya melalui kegiatan berikutnya.</span>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Kolom Catatan Dugaan Sementara Siswa (Interactive Scratchpad) */}
               <div className="hypothesis-interactive-card">
                 <div className="hypothesis-q-header">
-                  <span className="q-tag">Pertanyaan Refleksi Hipotesis:</span>
+                  <span className="q-tag">Latihan Menyusun Dugaan Awal:</span>
                   <h3 className="hypothesis-q-title">
-                    "Menurut dugaanmu, apakah semua larutan yang memiliki rasa asam dapat dikenali melalui sifat atau indikator yang sama?"
+                    "Menurut dugaanmu, bagaimana perubahan warna kertas lakmus merah dan biru saat dicelupkan ke dalam larutan cuka dan air sabun?"
                   </h3>
                 </div>
 
                 <div className="hypothesis-input-group">
-                  <label htmlFor="hypothesis-field" className="hypothesis-label">
-                    Tuliskan dugaan awalmu secara mandiri di bawah ini (Opsional):
+                  <label htmlFor="hypothesis-field-input" className="hypothesis-label">
+                    Tuliskan dugaan sementaramu di bawah ini (tersimpan di perambanmu):
                   </label>
                   <textarea
-                    id="hypothesis-field"
+                    id="hypothesis-field-input"
                     className="hypothesis-textarea"
-                    rows={4}
-                    placeholder="Contoh: Menurut dugaan saya, semua larutan asam akan selalu mengubah lakmus biru menjadi merah, menghasilkan ion H+, dan memiliki nilai pH di bawah 7..."
+                    rows={3}
+                    placeholder="Contoh: Menurut dugaan saya, larutan cuka akan mengubah lakmus biru menjadi merah karena bersifat asam, sedangkan air sabun akan mengubah lakmus merah menjadi biru karena bersifat basa..."
                     value={hypothesisText}
                     onChange={(e) => handleHypothesisChange(e.target.value)}
                   />
                   <span className="hypothesis-char-hint">
                     {hypothesisText.length > 0
-                      ? `✓ Dugaanmu tersimpan sementara di peramban (${hypothesisText.length} karakter)`
-                      : 'Kamu dapat mengisi kolom ini atau langsung melanjutkan ke tahap berikutnya.'}
+                      ? `✓ Dugaanmu tersimpan rapi (${hypothesisText.length} karakter)`
+                      : 'Kamu dapat mengetik dugaanmu di sini atau langsung melanjutkan ke tahap berikutnya.'}
                   </span>
                 </div>
+              </div>
 
-                <div className="hypothesis-reassurance-box">
-                  <span className="reassurance-icon">🤝</span>
-                  <p>
-                    <strong>Tidak perlu khawatir jika dugaanmu belum tepat.</strong> Kamu akan memperoleh informasi, bukti empiris, dan penjelasan teoritis melalui kegiatan pembelajaran dan simulasi virtual pada tahap berikutnya.
-                  </p>
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Melatih siswa menyusun dugaan sementara berbasis bukti awal sebelum melakukan pembuktian eksperimental.</p>
                 </div>
+              </div>
+
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Panel <strong>Pilih Sampel &amp; Kunci Hipotesis</strong> di menu <strong>Laboratorium Virtual</strong>.</span>
               </div>
             </div>
           )}
 
           {/* =================================================================
-              TAHAP 4: MENGUMPULKAN DATA
+              TAHAP 4: MENGUMPULKAN DATA (DATA COLLECTION / EXPLORE)
               ================================================================= */}
           {currentStep === 4 && (
             <div className="onboarding-step-content animate-fade-in">
@@ -357,268 +569,350 @@ export function OnboardingModal({
                   <span className="step-big-icon">🧪</span>
                 </div>
                 <div className="step-hero-text">
-                  <span className="step-eyebrow">Tahap 4 Inkuiri Terbimbing</span>
-                  <h2 id="onboarding-title" className="step-main-title">
-                    Jelajahi Fitur Pembelajaran!
-                  </h2>
+                  <span className="step-eyebrow">TAHAP 4. MENGUMPULKAN DATA (DATA COLLECTION / EXPLORE)</span>
+                  <h2 className="step-main-title">Melakukan Penyelidikan melalui Laboratorium Virtual</h2>
                 </div>
               </div>
 
-              <div className="onboarding-intro-box">
+              {/* Penjelasan untuk Siswa */}
+              <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
                 <p>
-                  Untuk mengumpulkan data dan memahami konsep asam basa secara komprehensif, website ini telah dilengkapi dengan <strong>menu dan fitur pembelajaran interaktif</strong>. Kenali setiap fungsi menu berikut agar kamu dapat menjelajahi website dengan lancar:
+                  Pada tahap ini, kamu akan melakukan penyelidikan menggunakan fitur Laboratorium Virtual. Kamu dapat mengamati sifat berbagai larutan dengan menggunakan indikator asam basa yang tersedia.
                 </p>
               </div>
 
-              <div className="feature-nav-guide-list">
-                {/* 1. Beranda */}
-                <div className="nav-guide-item item-beranda">
-                  <div className="nav-guide-badge">01</div>
-                  <div className="nav-guide-details">
-                    <div className="nav-guide-title-row">
-                      <span className="nav-guide-icon">🏠</span>
-                      <strong>Menu Beranda (Halaman Pembuka)</strong>
-                    </div>
-                    <ul className="nav-guide-sublist">
-                      <li>Menampilkan halaman utama pembelajaran dan pengantar inkuiri.</li>
-                      <li>Menyajikan pertanyaan pemantik fenomena kehidupan nyata dan peta 7 modul pembelajaran.</li>
-                      <li>Menjadi titik awal untuk memulai dan meninjau kembali seluruh kegiatan belajar.</li>
-                    </ul>
-                  </div>
+              {/* Visual Mini Kartu Alat & Reagen Lab */}
+              <div className="lab-instruments-showcase">
+                <div className="instrument-card">
+                  <span className="inst-icon">🧪</span>
+                  <strong>Rak Tabung Reaksi</strong>
+                  <span>Wadah pengujian analit</span>
                 </div>
-
-                {/* 2. Materi Teori */}
-                <div className="nav-guide-item item-teori">
-                  <div className="nav-guide-badge">02</div>
-                  <div className="nav-guide-details">
-                    <div className="nav-guide-title-row">
-                      <span className="nav-guide-icon">📖</span>
-                      <strong>Menu Materi Teori</strong>
-                    </div>
-                    <ul className="nav-guide-sublist">
-                      <li>Mempelajari konsep asam dan basa secara bertahap (Arrhenius, Brønsted–Lowry, Lewis).</li>
-                      <li>Membaca penjelasan sifat fisis-kimia larutan dan mengamati ilustrasi submikroskopis.</li>
-                      <li>Mengikuti urutan materi terstruktur dengan analogi ilmiah interaktif.</li>
-                    </ul>
-                  </div>
+                <div className="instrument-card">
+                  <span className="inst-icon">💧</span>
+                  <strong>Pipet &amp; Reagen Indikator</strong>
+                  <span>Lakmus, PP, BTB, MO, Kol Ungu, Kunyit</span>
                 </div>
-
-                {/* 3. Lab Virtual */}
-                <div className="nav-guide-item item-lab">
-                  <div className="nav-guide-badge">03</div>
-                  <div className="nav-guide-details">
-                    <div className="nav-guide-title-row">
-                      <span className="nav-guide-icon">🧪</span>
-                      <strong>Menu Laboratorium Virtual</strong>
-                    </div>
-                    <ul className="nav-guide-sublist">
-                      <li>Mengikuti kegiatan eksplorasi simulasi pengujian larutan dengan indikator asam-basa.</li>
-                      <li>Mengamati perubahan warna larutan pada tabung reaksi (lakmus, PP, BTB, MO, kol ungu, kunyit).</li>
-                      <li>Mencatat hasil pengamatan dan menyusun jurnal percobaan untuk membuktikan hipotesis.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* 4. Skala pH & Kalkulator */}
-                <div className="nav-guide-item item-skala">
-                  <div className="nav-guide-badge">04</div>
-                  <div className="nav-guide-details">
-                    <div className="nav-guide-title-row">
-                      <span className="nav-guide-icon">📊</span>
-                      <strong>Menu Skala pH &amp; Kalkulator pH</strong>
-                    </div>
-                    <ul className="nav-guide-sublist">
-                      <li>Memvisualisasikan rentang derajat keasaman pH 0–14 dan kesetimbangan autoionisasi air Kw.</li>
-                      <li>Melakukan perhitungan matematis kuantitatif konsentrasi ion [H⁺] dan [OH⁻] secara transparan.</li>
-                      <li>Mengamati keterkaitan antara pH, pOH, dan kekuatan elektrolit larutan.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* 5. Kuis & Evaluasi */}
-                <div className="nav-guide-item item-kuis">
-                  <div className="nav-guide-badge">05</div>
-                  <div className="nav-guide-details">
-                    <div className="nav-guide-title-row">
-                      <span className="nav-guide-icon">📝</span>
-                      <strong>Menu Kuis Formatif (10 Soal HOTS)</strong>
-                    </div>
-                    <ul className="nav-guide-sublist">
-                      <li>Mengerjakan latihan soal formatif berstandar HOTS (C3–C5) untuk mengukur pemahaman konsep.</li>
-                      <li>Membaca umpan balik dan pembahasan saintifik instan setelah menjawab setiap soal.</li>
-                      <li>Melihat skor capaian belajar dan riwayat analisis butir soal.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* 6. Refleksi & Server */}
-                <div className="nav-guide-item item-refleksi">
-                  <div className="nav-guide-badge">06</div>
-                  <div className="nav-guide-details">
-                    <div className="nav-guide-title-row">
-                      <span className="nav-guide-icon">🌱</span>
-                      <strong>Menu Refleksi &amp; Portal Akun Server</strong>
-                    </div>
-                    <ul className="nav-guide-sublist">
-                      <li>Mengisi jurnal metakognisi pembelajaran mandiri dan mencetak rangkuman lembar kerja PDF.</li>
-                      <li>Masuk ke akun Siswa atau Guru untuk menautkan hasil pengujian praktikum dan evaluasi.</li>
-                      <li>Mengantrekan pengiriman data ke server agar dapat ditinjau oleh guru secara resmi.</li>
-                    </ul>
-                  </div>
+                <div className="instrument-card">
+                  <span className="inst-icon">📑</span>
+                  <strong>Jurnal Pengamatan</strong>
+                  <span>Pencatatan warna &amp; pH otomatis</span>
                 </div>
               </div>
 
-              <div className="onboarding-tip-banner">
-                <span className="tip-symbol">🧭</span>
-                <span>Kamu dapat menggunakan <strong>Sidebar Navigasi di sebelah kiri</strong> atau tombol <strong>Pencarian Cepat (Ctrl+K)</strong> kapan saja untuk berpindah antar halaman sesuai alur belajarmu.</span>
+              {/* Yang Harus Dilakukan Siswa */}
+              <div className="onboarding-instruction-card">
+                <div className="instruction-card-title">
+                  <span className="instruction-icon">📋</span>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
+                </div>
+                <ol className="instruction-list-ordered">
+                  <li>
+                    <span className="list-dot-num">1</span>
+                    <span>Masuk ke menu <strong>Laboratorium Virtual</strong> pada navigasi website.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">2</span>
+                    <span>Pilih larutan sampel yang akan diuji (asam kuat, asam lemah, netral, basa lemah, atau basa kuat).</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">3</span>
+                    <span>Perhatikan prosedur pengujian yang tersedia pada meja laboratorium virtual.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">4</span>
+                    <span>Gunakan indikator lakmus maupun indikator cair untuk menguji larutan.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">5</span>
+                    <span>Amati perubahan warna yang terjadi pada cairan tabung reaksi maupun kertas uji.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">6</span>
+                    <span>Catat hasil pengamatan pada tabel observasi dan simpan ke dalam Buku Jurnal Praktikum.</span>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Mengumpulkan informasi dan data hasil pengamatan untuk membantu menjawab permasalahan yang telah dirumuskan.</p>
+                </div>
+              </div>
+
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Laboratorium Virtual</strong> (`lab`) — Meja Praktikum Interaktif &amp; Buku Jurnal.</span>
               </div>
             </div>
           )}
 
           {/* =================================================================
-              TAHAP 5: MENGUJI HIPOTESIS
+              TAHAP 5: MENGANALISIS DATA DAN MENGUJI HIPOTESIS (DATA ANALYSIS / EXPLAIN)
               ================================================================= */}
           {currentStep === 5 && (
             <div className="onboarding-step-content animate-fade-in">
               <div className="step-hero-banner sky-blue-theme">
                 <div className="step-hero-icon-wrap">
-                  <span className="step-big-icon">⚖️</span>
+                  <span className="step-big-icon">📊</span>
                 </div>
                 <div className="step-hero-text">
-                  <span className="step-eyebrow">Tahap 5 Inkuiri Terbimbing</span>
-                  <h2 id="onboarding-title" className="step-main-title">
-                    Saatnya Membuktikan Dugaanmu!
-                  </h2>
+                  <span className="step-eyebrow">TAHAP 5. MENGANALISIS DATA DAN MENGUJI HIPOTESIS (DATA ANALYSIS / EXPLAIN)</span>
+                  <h2 className="step-main-title">Menganalisis Hasil Penyelidikan</h2>
                 </div>
               </div>
 
-              <div className="onboarding-intro-box">
+              {/* Penjelasan untuk Siswa */}
+              <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
                 <p>
-                  Setelah mengenal fitur dan menu website, sekarang kamu akan melakukan kegiatan pembelajaran secara terarah untuk <strong>membuktikan kebenaran dugaan awal (hipotesis)</strong> yang telah kamu buat.
+                  Setelah memperoleh data dari laboratorium virtual, kamu akan mempelajari dan menganalisis hasil penyelidikan. Bandingkan hasil pengamatan dengan dugaan sementara yang telah dibuat.
                 </p>
               </div>
 
-              <div className="investigation-flow-card">
-                <div className="flow-card-header">
-                  <span className="flow-header-icon">🔄</span>
-                  <strong>6 Langkah Sistematis Penyelidikan Ilmiah:</strong>
+              {/* Highlight Fitur Baru: Soal Pemantik & Tombol CEK JAWABAN */}
+              <div className="inquiry-check-feature-highlight">
+                <div className="feature-highlight-header">
+                  <span className="highlight-tag">Fitur Uji Nalar Inkuiri:</span>
+                  <h4>Pemeriksaan Mandiri via Tombol "CEK JAWABAN"</h4>
                 </div>
-
-                <div className="flow-steps-timeline">
-                  <div className="timeline-item">
-                    <div className="timeline-badge">1</div>
-                    <div className="timeline-content">
-                      <strong>Pelajari Materi Asam Basa</strong>
-                      <p>Pelajari konsep asam basa secara runtut mulai dari definisi Arrhenius hingga Lewis serta sifat larutan.</p>
-                    </div>
-                  </div>
-
-                  <div className="timeline-item">
-                    <div className="timeline-badge">2</div>
-                    <div className="timeline-content">
-                      <strong>Amati Informasi & Ilustrasi Saintifik</strong>
-                      <p>Cermati data sifat fisis-kimia, derajat ionisasi, serta analogi submikroskopis yang disajikan.</p>
-                    </div>
-                  </div>
-
-                  <div className="timeline-item">
-                    <div className="timeline-badge">3</div>
-                    <div className="timeline-content">
-                      <strong>Lakukan Eksplorasi di Lab Virtual</strong>
-                      <p>Uji berbagai larutan sampel (air lemon, cuka, sabun, amonia, dll) dengan kertas lakmus dan indikator cair.</p>
-                    </div>
-                  </div>
-
-                  <div className="timeline-item">
-                    <div className="timeline-badge">4</div>
-                    <div className="timeline-content">
-                      <strong>Catat Hasil Pengamatan & Perubahan Warna</strong>
-                      <p>Simpan data pengujian pada tabel observasi praktikum dan simpan ke jurnal belajarmu.</p>
-                    </div>
-                  </div>
-
-                  <div className="timeline-item">
-                    <div className="timeline-badge">5</div>
-                    <div className="timeline-content">
-                      <strong>Bandingkan dengan Dugaan Awalmu</strong>
-                      <p>Apakah hasil pengamatan eksperimen sesuai dengan hipotesis yang kamu tuliskan pada Tahap 3?</p>
-                    </div>
-                  </div>
-
-                  <div className="timeline-item">
-                    <div className="timeline-badge">6</div>
-                    <div className="timeline-content">
-                      <strong>Kerjakan Kuis Formatif</strong>
-                      <p>Uji pemahamanmu melalui 10 butir soal kuis HOTS dan cermati umpan balik saintifik yang diberikan.</p>
-                    </div>
-                  </div>
+                <p className="highlight-desc">
+                  Pada setiap materi teori, terdapat soal pemantik pilihan ganda (A–E). Kamu harus memilih salah satu jawaban dan menekan tombol <strong>CEK JAWABAN</strong> untuk membuka pembahasan ilmiah serta mengaktifkan tombol melanjutkan ke materi berikutnya.
+                </p>
+                <div className="sample-check-btn-demo">
+                  <span className="demo-btn-fake">🔍 CEK JAWABAN</span>
+                  <span className="demo-hint-text">→ Menampilkan evaluasi benar/salah &amp; membuka tombol Lanjutkan</span>
                 </div>
               </div>
 
-              <div className="onboarding-warning-banner">
-                <span className="warning-symbol">⚠️</span>
-                <span><strong>Catatan Penting:</strong> Ikuti seluruh kegiatan secara berurutan agar pemahaman konsepmu terbentuk secara utuh dan tidak ada tahapan penting yang terlewat.</span>
+              {/* Yang Harus Dilakukan Siswa */}
+              <div className="onboarding-instruction-card">
+                <div className="instruction-card-title">
+                  <span className="instruction-icon">📋</span>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
+                </div>
+                <ol className="instruction-list-ordered">
+                  <li>
+                    <span className="list-dot-num">1</span>
+                    <span>Perhatikan hasil pengamatan yang telah kamu peroleh dari pengujian laboratorium.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">2</span>
+                    <span>Pelajari penjelasan konsep pada bagian <strong>Materi Teori (Kupas Konsep)</strong>.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">3</span>
+                    <span>Hubungkan hasil percobaan dengan teori asam basa (Arrhenius, Brønsted–Lowry, dan Lewis).</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">4</span>
+                    <span>Bandingkan hasil penyelidikan empiris dengan hipotesis awal yang telah dibuat.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">5</span>
+                    <span>Perhatikan soal pemantik (Uji Nalar Inkuiri) pada setiap bagian materi teori.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">6</span>
+                    <span>Pilih jawaban dan tekan tombol <strong>CEK JAWABAN</strong> untuk mengetahui hasil pemeriksaan serta pembahasannya.</span>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Membantu siswa menghubungkan bukti hasil penyelidikan dengan teori ilmiah serta mengevaluasi dugaan awal secara mendalam.</p>
+                </div>
+              </div>
+
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Materi Teori</strong> (`teori`), <strong>Skala pH</strong> (`skala`), dan <strong>Kalkulator pH</strong> (`kalkulator`).</span>
               </div>
             </div>
           )}
 
           {/* =================================================================
-              TAHAP 6: MENARIK KESIMPULAN
+              TAHAP 6: MENARIK KESIMPULAN (CONCLUSION / ELABORATE)
               ================================================================= */}
           {currentStep === 6 && (
             <div className="onboarding-step-content animate-fade-in">
-              <div className="step-hero-banner cyan-theme">
+              <div className="step-hero-banner teal-blue-theme">
                 <div className="step-hero-icon-wrap">
                   <span className="step-big-icon">🎯</span>
                 </div>
                 <div className="step-hero-text">
-                  <span className="step-eyebrow">Tahap 6 Inkuiri Terbimbing</span>
-                  <h2 id="onboarding-title" className="step-main-title">
-                    Siap Memulai Pembelajaran?
-                  </h2>
+                  <span className="step-eyebrow">TAHAP 6. MENARIK KESIMPULAN (CONCLUSION / ELABORATE)</span>
+                  <h2 className="step-main-title">Menyusun Kesimpulan dan Menerapkan Konsep</h2>
                 </div>
               </div>
 
-              <div className="onboarding-congratulation-box">
-                <div className="congrats-icon">🎉</div>
-                <div className="congrats-text">
-                  <h3 className="congrats-title">Hebat! Prosedur Penggunaan Telah Selesai Dipelajari</h3>
-                  <p className="congrats-desc">
-                    Kamu telah mempelajari seluruh prosedur penggunaan website pembelajaran Asam Basa berbasis inkuiri terbimbing. Sekarang kamu sudah memahami tujuan pembelajaran, fungsi setiap menu, serta alur kegiatan yang harus dilakukan.
-                  </p>
+              {/* Penjelasan untuk Siswa */}
+              <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
+                <p>
+                  Setelah memahami hasil penyelidikan dan konsep yang dipelajari, kamu akan diarahkan untuk menyusun kesimpulan. Gunakan pemahaman yang telah diperoleh untuk menjelaskan fenomena asam dan basa serta menyelesaikan permasalahan dalam kehidupan sehari-hari.
+                </p>
+              </div>
+
+              {/* Contoh Aplikasi Kontekstual */}
+              <div className="elaboration-context-grid">
+                <div className="context-card">
+                  <span className="context-icon">🌾</span>
+                  <strong>Pengapuran Tanah Masam</strong>
+                  <p>Pemberian kapur dolomit (CaCO₃) untuk menetralkan pH tanah masam agar unsur hara terserap optimal.</p>
+                </div>
+                <div className="context-card">
+                  <span className="context-icon">🛡️</span>
+                  <strong>Mekanisme Obat Maag</strong>
+                  <p>Suspensi Mg(OH)₂ menetralkan kelebihan asam lambung (HCl) secara aman tanpa merusak dinding organ lambung.</p>
                 </div>
               </div>
 
-              <div className="readiness-checklist-card">
-                <div className="checklist-card-title">
-                  <span className="check-icon-title">☑️</span>
-                  <strong>Daftar Kesiapan Belajar Siswa:</strong>
+              {/* Yang Harus Dilakukan Siswa */}
+              <div className="onboarding-instruction-card">
+                <div className="instruction-card-title">
+                  <span className="instruction-icon">📋</span>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
                 </div>
-                <div className="readiness-items-grid">
-                  <div className="readiness-item checked">
-                    <span className="item-check-icon">✓</span>
-                    <span>Memahami tujuan pembelajaran kimia asam dan basa.</span>
-                  </div>
-                  <div className="readiness-item checked">
-                    <span className="item-check-icon">✓</span>
-                    <span>Mengetahui fungsi seluruh menu navigasi website.</span>
-                  </div>
-                  <div className="readiness-item checked">
-                    <span className="item-check-icon">✓</span>
-                    <span>Memahami urutan 6 tahapan inkuiri terbimbing.</span>
-                  </div>
-                  <div className="readiness-item checked">
-                    <span className="item-check-icon">✓</span>
-                    <span>Mengetahui cara menggunakan Lab Virtual & mengerjakan kuis.</span>
-                  </div>
-                  <div className="readiness-item checked">
-                    <span className="item-check-icon">✓</span>
-                    <span>Siap mengikuti seluruh kegiatan belajar secara aktif dan mandiri.</span>
-                  </div>
+                <ol className="instruction-list-ordered">
+                  <li>
+                    <span className="list-dot-num">1</span>
+                    <span>Simpulkan hasil penyelidikan berdasarkan data eksperimen dan teori yang diperoleh.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">2</span>
+                    <span>Hubungkan hasil penyelidikan dengan definisi spesi ionik asam dan basa.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">3</span>
+                    <span>Kerjakan tantangan atau permasalahan kontekstual yang disediakan di modul pembelajaran.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">4</span>
+                    <span>Terapkan konsep yang sudah dipelajari untuk menjelaskan fenomena lain dalam kehidupan sehari-hari.</span>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Melatih siswa menyusun kesimpulan berdasarkan bukti empiris dan menerapkan konsep dalam situasi atau konteks baru.</p>
                 </div>
               </div>
 
-              {/* Checkbox Wajib Sebelum Memulai */}
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Refleksi</strong> (`refleksi`) &amp; Bagian <strong>Aplikasi Sehari-hari</strong> pada Materi Teori.</span>
+              </div>
+            </div>
+          )}
+
+          {/* =================================================================
+              TAHAP 7: EVALUASI (EVALUATE)
+              ================================================================= */}
+          {currentStep === 7 && (
+            <div className="onboarding-step-content animate-fade-in">
+              <div className="step-hero-banner gold-yellow-theme">
+                <div className="step-hero-icon-wrap">
+                  <span className="step-big-icon">🏆</span>
+                </div>
+                <div className="step-hero-text">
+                  <span className="step-eyebrow">TAHAP 7. EVALUASI (EVALUATE)</span>
+                  <h2 className="step-main-title">Mengukur Pemahaman melalui Kuis Mandiri</h2>
+                </div>
+              </div>
+
+              {/* Penjelasan untuk Siswa */}
+              <div className="onboarding-explanation-card">
+                <div className="section-label-chip">Penjelasan untuk Siswa</div>
+                <p>
+                  Pada tahap terakhir, kamu akan mengukur pemahaman terhadap materi asam dan basa melalui kuis mandiri. Kerjakan soal yang tersedia secara mandiri berdasarkan pengetahuan dan hasil pembelajaran yang telah kamu peroleh.
+                </p>
+              </div>
+
+              {/* Yang Harus Dilakukan Siswa */}
+              <div className="onboarding-instruction-card">
+                <div className="instruction-card-title">
+                  <span className="instruction-icon">📋</span>
+                  <strong>Yang Harus Dilakukan Siswa:</strong>
+                </div>
+                <ol className="instruction-list-ordered">
+                  <li>
+                    <span className="list-dot-num">1</span>
+                    <span>Masuk ke menu <strong>Kuis Mandiri</strong> pada sidebar navigasi.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">2</span>
+                    <span>Baca setiap pertanyaan penalaran HOTS dengan cermat dan saksama.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">3</span>
+                    <span>Pilih jawaban yang paling tepat dari pilihan yang tersedia.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">4</span>
+                    <span>Periksa hasil pengerjaan, skor capaian, dan ulasan pembahasan saintifik instan.</span>
+                  </li>
+                  <li>
+                    <span className="list-dot-num">5</span>
+                    <span>Pelajari kembali materi apabila masih terdapat konsep yang belum sepenuhnya kamu kuasai.</span>
+                  </li>
+                </ol>
+              </div>
+
+              {/* Tujuan Tahap Ini */}
+              <div className="stage-goal-box">
+                <span className="goal-icon">🎯</span>
+                <div className="goal-text">
+                  <strong>Tujuan Tahap Ini:</strong>
+                  <p>Mengetahui tingkat pemahaman siswa terhadap materi asam dan basa setelah mengikuti seluruh rangkaian pembelajaran inkuiri terbimbing.</p>
+                </div>
+              </div>
+
+              {/* Fitur Terkait di Website */}
+              <div className="feature-link-badge-box">
+                <span className="feature-pin-icon">📍</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Kuis Formatif Mandiri</strong> (`kuis`) — 10 Soal HOTS &amp; Analisis Hasil.</span>
+              </div>
+
+              {/* Ringkasan 7 Tahap & Checklist Kesiapan Siswa */}
+              <div className="readiness-summary-card">
+                <div className="readiness-summary-header">
+                  <span className="summary-icon">🎓</span>
+                  <h4>Ringkasan 7 Alur Inkuiri Terbimbing di AsamBasaLab</h4>
+                </div>
+                <div className="summary-stages-chips">
+                  <span className="chip-item">1. Orientasi</span>
+                  <span className="chip-arrow">→</span>
+                  <span className="chip-item">2. Masalah</span>
+                  <span className="chip-arrow">→</span>
+                  <span className="chip-item">3. Hipotesis</span>
+                  <span className="chip-arrow">→</span>
+                  <span className="chip-item">4. Lab Virtual</span>
+                  <span className="chip-arrow">→</span>
+                  <span className="chip-item">5. Analisis</span>
+                  <span className="chip-arrow">→</span>
+                  <span className="chip-item">6. Kesimpulan</span>
+                  <span className="chip-arrow">→</span>
+                  <span className="chip-item highlight-chip">7. Evaluasi</span>
+                </div>
+              </div>
+
+              {/* Checkbox Konfirmasi Wajib Sebelum Masuk ke Beranda */}
               <div className="agreement-wrapper">
                 <label className="agreement-checkbox-label">
                   <input
@@ -628,7 +922,7 @@ export function OnboardingModal({
                     onChange={(e) => setAgreementChecked(e.target.checked)}
                   />
                   <span className="agreement-text">
-                    <strong>Saya telah membaca dan memahami prosedur penggunaan website pembelajaran Asam Basa.</strong>
+                    <strong>Saya telah membaca dan memahami seluruh 7 tahapan prosedur pembelajaran AsamBasaLab berbasis Inkuiri Terbimbing.</strong>
                   </span>
                 </label>
                 {!agreementChecked && (
@@ -639,41 +933,68 @@ export function OnboardingModal({
               </div>
             </div>
           )}
+
+          {/* Indikator Konfirmasi Telah Selesai Membaca Tahapan (Tahap 1–6) */}
+          {currentStep < 7 && (
+            <div className="step-read-confirm-bar">
+              <button
+                type="button"
+                className={`btn-confirm-read ${isCurrentStepRead ? 'is-read' : 'not-read'}`}
+                onClick={() => handleConfirmRead(currentStep)}
+                aria-label={`Konfirmasi telah membaca petunjuk Tahap ${currentStep}`}
+              >
+                <span className="confirm-icon">{isCurrentStepRead ? '✓' : '📖'}</span>
+                <span>
+                  {isCurrentStepRead
+                    ? `Tahap ${currentStep} (${currentStageInfo.name}) telah selesai dipelajari`
+                    : `Konfirmasi: Saya telah selesai membaca petunjuk Tahap ${currentStep}`}
+                </span>
+              </button>
+              {!isCurrentStepRead && (
+                <span className="confirm-hint">
+                  * Klik tombol konfirmasi di atas untuk mengaktifkan tombol SELANJUTNYA
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Modal Footer Navigation Controls */}
         <div className="onboarding-footer">
           <div className="footer-left-info">
             <span className="footer-guide-note">
-              {currentStep < 6
-                ? 'Pelajari setiap tahapan dengan cermat sebelum melanjutkan.'
-                : 'Konfirmasi kesiapanmu untuk masuk ke Beranda.'}
+              {currentStep < 7
+                ? `Tahap ${currentStep} dari 7: ${currentStageInfo.name}`
+                : 'Konfirmasi pemahaman prosedur untuk mulai belajar di Beranda.'}
             </span>
           </div>
 
           <div className="footer-button-group">
-            {/* Tombol Kembali */}
+            {/* Tombol KEMBALI */}
             <button
               type="button"
               className="btn btn-onboarding-secondary"
               onClick={handlePrev}
               disabled={currentStep === 1}
-              aria-label="Kembali ke tahap sebelumnya"
+              aria-label="Kembali ke tahapan sebelumnya"
             >
-              <span>← Kembali</span>
+              <span>← KEMBALI</span>
             </button>
 
-            {/* Tombol Lanjutkan / Mulai Pembelajaran */}
-            {currentStep < 6 ? (
+            {/* Tombol SELANJUTNYA (Tahap 1–6) */}
+            {currentStep < 7 ? (
               <button
                 type="button"
                 className="btn btn-onboarding-primary"
                 onClick={handleNext}
-                aria-label="Lanjutkan ke tahap berikutnya"
+                disabled={!isCurrentStepRead}
+                aria-label={`Lanjut ke Tahap ${currentStep + 1}`}
+                title={!isCurrentStepRead ? 'Konfirmasi membaca petunjuk terlebih dahulu' : 'Lanjut ke tahap berikutnya'}
               >
-                <span>Lanjutkan →</span>
+                <span>SELANJUTNYA →</span>
               </button>
             ) : (
+              /* Tombol MULAI PEMBELAJARAN (Tahap 7) */
               <button
                 type="button"
                 className={`btn btn-onboarding-finish ${

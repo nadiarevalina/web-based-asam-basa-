@@ -108,7 +108,7 @@ export default function App() {
     setIsOnboardingOpen(true)
   }, [])
 
-  // Callback ketika siswa menyelesaikan seluruh 6 tahap inkuiri dan menekan Mulai Pembelajaran
+  // Callback ketika siswa menyelesaikan seluruh 7 tahap inkuiri dan menekan Mulai Pembelajaran
   const handleOnboardingComplete = useCallback(() => {
     setIsOnboardingOpen(false)
     setIsOnboardingMandatory(false)
@@ -381,7 +381,7 @@ export default function App() {
       onNavigateToPage={navigateToPage}
     />
 
-    {/* Pop-up Prosedur Penggunaan Berbasis Inkuiri Terbimbing (6 Tahap Wajib di Awal) */}
+    {/* Pop-up Prosedur Penggunaan Berbasis Inkuiri Terbimbing (7 Tahap Wajib di Awal) */}
     <OnboardingModal
       isOpen={isOnboardingOpen}
       isMandatory={isOnboardingMandatory}

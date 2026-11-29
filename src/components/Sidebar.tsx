@@ -587,7 +587,7 @@ export function Sidebar({
                       onOpenGuide()
                       setMobileDrawerOpen(false)
                     }}
-                    title="Petunjuk Prosedur Penggunaan Inkuiri Terbimbing (6 Tahap)"
+                    title="Petunjuk Prosedur Penggunaan Inkuiri Terbimbing (7 Tahap)"
                   >
                     <span className="sidebar-item-icon-wrap">
                       <svg
@@ -610,7 +610,7 @@ export function Sidebar({
                         <span className="sidebar-item-label">
                           Petunjuk Prosedur{' '}
                           <span className="sidebar-teacher-badge" style={{ background: '#f59e0b', color: '#ffffff' }}>
-                            6 Tahap
+                            7 Tahap
                           </span>
                         </span>
                         <span className="sidebar-item-desc">
