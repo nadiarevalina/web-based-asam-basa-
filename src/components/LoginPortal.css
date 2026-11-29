@@ -290,6 +290,60 @@
   box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
 }
 
+/* Password Input with Visibility Toggle */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrapper .password-input-field {
+  padding-right: 44px;
+}
+
+.btn-password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+
+.btn-password-toggle:hover {
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.08);
+}
+
+.btn-password-toggle:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.btn-password-toggle:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 1px;
+}
+
+.password-toggle-svg {
+  display: block;
+  stroke: currentColor;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
 .form-select {
   cursor: pointer;
 }
