@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react'
 import type { PageId } from '../types/navigation'
 import { getAdjacentPages, PAGE_METADATA } from '../types/navigation'
+import { getCurrentUser } from '../services/authStorage'
 
 interface PageBottomNavProps {
   currentPage: PageId
@@ -7,6 +9,22 @@ interface PageBottomNavProps {
 }
 
 export function PageBottomNav({ currentPage, onNavigate }: PageBottomNavProps) {
+  const [, setAuthRole] = useState(() => getCurrentUser()?.role)
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      setAuthRole(getCurrentUser()?.role)
+    }
+    window.addEventListener('storage', handleAuthChange)
+    window.addEventListener('focus', handleAuthChange)
+    window.addEventListener('asambasa:auth_changed', handleAuthChange)
+    return () => {
+      window.removeEventListener('storage', handleAuthChange)
+      window.removeEventListener('focus', handleAuthChange)
+      window.removeEventListener('asambasa:auth_changed', handleAuthChange)
+    }
+  }, [])
+
   const { prev, next } = getAdjacentPages(currentPage)
   const currentMeta = PAGE_METADATA[currentPage]
 

@@ -1,4 +1,7 @@
+import { useState, useEffect } from 'react'
 import type { PageId } from '../types/navigation'
+import { getCurrentUser } from '../services/authStorage'
+import type { UserAccount } from '../types/auth'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -7,6 +10,24 @@ interface FooterProps {
 }
 
 export function Footer({ onNavigateToPage }: FooterProps) {
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => getCurrentUser())
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      setCurrentUser(getCurrentUser())
+    }
+    window.addEventListener('storage', handleAuthChange)
+    window.addEventListener('focus', handleAuthChange)
+    window.addEventListener('asambasa:auth_changed', handleAuthChange)
+    return () => {
+      window.removeEventListener('storage', handleAuthChange)
+      window.removeEventListener('focus', handleAuthChange)
+      window.removeEventListener('asambasa:auth_changed', handleAuthChange)
+    }
+  }, [])
+
+  const isTeacher = currentUser?.role === 'guru'
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -122,16 +143,18 @@ export function Footer({ onNavigateToPage }: FooterProps) {
                 8. Portal Akun & Server
               </button>
             </li>
-            <li>
-              <button
-                type="button"
-                className="footer-link"
-                style={{ color: '#0284c7', fontWeight: 600 }}
-                onClick={() => onNavigateToPage('guru')}
-              >
-                9. Panel Guru (Khusus Guru)
-              </button>
-            </li>
+            {isTeacher && (
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  style={{ color: '#0284c7', fontWeight: 600 }}
+                  onClick={() => onNavigateToPage('guru')}
+                >
+                  9. Panel Guru (Khusus Guru)
+                </button>
+              </li>
+            )}
           </ul>
         </div>
 

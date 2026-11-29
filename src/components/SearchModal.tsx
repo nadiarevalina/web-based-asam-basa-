@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import type { PageId } from '../types/navigation'
 import { normalizePageId } from '../types/navigation'
+import { getCurrentUser } from '../services/authStorage'
 
 interface SearchItem {
   id: string
@@ -242,11 +243,17 @@ export function SearchModal({
 
   if (!isOpen) return null
 
+  const currentUser = getCurrentUser()
+  const isTeacher = currentUser?.role === 'guru'
+  const availableDatabase = SEARCH_DATABASE.filter(
+    (item) => item.pageId !== 'guru' || isTeacher
+  )
+
   const trimmed = query.trim().toLowerCase()
   const results =
     trimmed.length === 0
-      ? SEARCH_DATABASE.slice(0, 6)
-      : SEARCH_DATABASE.filter((item) => {
+      ? availableDatabase.slice(0, 6)
+      : availableDatabase.filter((item) => {
           return (
             item.title.toLowerCase().includes(trimmed) ||
             item.description.toLowerCase().includes(trimmed) ||

@@ -1,3 +1,5 @@
+import { getCurrentUser } from '../services/authStorage'
+
 export type PageId =
   | 'beranda'
   | 'teori'
@@ -114,6 +116,14 @@ export function getAdjacentPages(currentPage: PageId): {
   prev: PageMeta | null
   next: PageMeta | null
 } {
+  let isTeacher = false
+  try {
+    const user = getCurrentUser()
+    isTeacher = user?.role === 'guru'
+  } catch {
+    isTeacher = false
+  }
+
   const pageOrder: PageId[] = [
     'beranda',
     'teori',
@@ -123,7 +133,7 @@ export function getAdjacentPages(currentPage: PageId): {
     'kuis',
     'refleksi',
     'login',
-    'guru',
+    ...(isTeacher ? (['guru'] as PageId[]) : []),
   ]
   const currentIndex = pageOrder.indexOf(currentPage)
   if (currentIndex === -1) return { prev: null, next: null }
