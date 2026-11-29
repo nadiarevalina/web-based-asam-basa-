@@ -4,6 +4,8 @@ import {
   type Auth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   signOut as fbSignOut,
   onAuthStateChanged,
   type User as FirebaseUser,
@@ -232,6 +234,141 @@ export async function loginWithFirebase(
       userFriendlyMsg = 'Format alamat email tidak valid.'
     }
     return { success: false, error: userFriendlyMsg }
+  }
+}
+
+/**
+ * Masuk menggunakan akun Google (Sign in with Google) melalui Firebase Authentication
+ */
+export async function loginWithGoogleFirebase(): Promise<{
+  success: boolean
+  user?: UserAccount
+  isNewUser?: boolean
+  error?: string
+}> {
+  const { isConfigured } = initFirebase()
+  if (!isConfigured || !auth || !db) {
+    return {
+      success: false,
+      error: 'Layanan autentikasi Firebase belum terkonfigurasi. Silakan periksa pengaturan Firebase.',
+    }
+  }
+
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({
+    prompt: 'select_account',
+  })
+
+  try {
+    const userCredential = await signInWithPopup(auth, provider)
+    const fbUser = userCredential.user
+    const cleanEmail = (fbUser.email || '').trim().toLowerCase()
+    const isTeacher = isTeacherEmail(cleanEmail)
+
+    let profileData: DocumentData | null = null
+    let isNewUser = false
+
+    try {
+      const userDocRef = doc(db, 'users', fbUser.uid)
+      const userDocSnap = await getDoc(userDocRef)
+      if (userDocSnap.exists()) {
+        profileData = userDocSnap.data()
+      } else {
+        isNewUser = true
+        // Pengguna baru yang login via Google otomatis ditetapkan sebagai 'siswa',
+        // kecuali emailnya terdaftar sebagai email Guru resmi.
+        profileData = {
+          uid: fbUser.uid,
+          email: fbUser.email || '',
+          fullName: fbUser.displayName || (cleanEmail ? cleanEmail.split('@')[0] : 'Pengguna Google'),
+          role: isTeacher ? 'guru' : 'siswa',
+          identifierNumber: isTeacher
+            ? 'NIP-GURU-OFFICIAL'
+            : `NIS-${fbUser.uid.substring(0, 8).toUpperCase()}`,
+          schoolClass: isTeacher ? '' : 'XI MIPA 1',
+          subject: isTeacher ? 'Kimia SMA' : '',
+          avatarColor: isTeacher ? '#8b5cf6' : '#0ea5e9',
+          authProvider: 'google',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }
+        await setDoc(userDocRef, profileData)
+      }
+    } catch (e) {
+      console.warn('Gagal membaca atau membuat profil Firestore untuk login Google:', e)
+    }
+
+    const userAccount = mapFirebaseUserToUserAccount(fbUser, profileData)
+    setCurrentUser(userAccount)
+
+    return {
+      success: true,
+      user: userAccount,
+      isNewUser,
+    }
+  } catch (err: unknown) {
+    const errorCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : ''
+    const errorMsg = err instanceof Error ? err.message : String(err)
+
+    if (
+      errorCode === 'auth/popup-closed-by-user' ||
+      errorCode === 'auth/cancelled-popup-request' ||
+      errorMsg.includes('popup-closed-by-user') ||
+      errorMsg.includes('cancelled-popup-request')
+    ) {
+      return {
+        success: false,
+        error: 'Proses masuk dengan Google dibatalkan. Silakan coba lagi jika ingin melanjutkan.',
+      }
+    }
+
+    if (
+      errorCode === 'auth/popup-blocked' ||
+      errorMsg.includes('popup-blocked')
+    ) {
+      return {
+        success: false,
+        error: 'Pop-up login Google diblokir oleh browser. Harap izinkan pop-up untuk situs ini.',
+      }
+    }
+
+    if (
+      errorCode === 'auth/account-exists-with-different-credential' ||
+      errorMsg.includes('account-exists-with-different-credential')
+    ) {
+      return {
+        success: false,
+        error: 'Email Google ini sudah terdaftar dengan metode Email & Password. Silakan masuk menggunakan kata sandi Anda.',
+      }
+    }
+
+    if (
+      errorCode === 'auth/operation-not-allowed' ||
+      errorMsg.includes('operation-not-allowed')
+    ) {
+      return {
+        success: false,
+        error: 'Login dengan Google belum diaktifkan di Firebase Authentication (Sign-in Provider).',
+      }
+    }
+
+    if (
+      errorCode === 'auth/unauthorized-domain' ||
+      errorMsg.includes('unauthorized-domain')
+    ) {
+      return {
+        success: false,
+        error: 'Domain situs ini belum terdaftar di Authorized Domains Firebase Authentication.',
+      }
+    }
+
+    return {
+      success: false,
+      error: 'Gagal masuk dengan akun Google. Silakan periksa koneksi internet dan coba lagi.',
+    }
   }
 }
 
