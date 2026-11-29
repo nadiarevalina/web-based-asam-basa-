@@ -311,7 +311,7 @@ export function OnboardingModal({
               <div className="onboarding-explanation-card">
                 <div className="section-label-chip">Penjelasan untuk Siswa</div>
                 <p>
-                  Pada tahap awal, kamu akan diperkenalkan dengan fenomena asam dan basa yang sering ditemukan dalam kehidupan sehari-hari. Perhatikan video, gambar, atau fenomena yang disajikan. Amati perbedaan sifat bahan seperti jeruk nipis, cuka, sabun, dan bahan lainnya.
+                  Pada tahap awal, kamu akan diperkenalkan dengan fenomena asam dan basa yang sering ditemukan dalam kehidupan sehari-hari. Perhatikan pertanyaan pemantik, gambar, atau fenomena yang disajikan. Amati perbedaan sifat bahan seperti jeruk nipis, cuka, sabun, dan bahan lainnya.
                 </p>
               </div>
 
@@ -356,7 +356,7 @@ export function OnboardingModal({
                 <ol className="instruction-list-ordered">
                   <li>
                     <span className="list-dot-num">1</span>
-                    <span>Perhatikan video atau fenomena pemantik yang tersedia di halaman Beranda.</span>
+                    <span>Perhatikan pertanyaan pemantik atau fenomena sehari-hari yang tersedia di halaman Beranda.</span>
                   </li>
                   <li>
                     <span className="list-dot-num">2</span>
@@ -385,7 +385,7 @@ export function OnboardingModal({
               {/* Fitur Terkait di Website */}
               <div className="feature-link-badge-box">
                 <span className="feature-pin-icon">📍</span>
-                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Beranda</strong> (Video Fenomena Pemantik &amp; Pertanyaan Pembuka).</span>
+                <span><strong>Fitur Website yang Digunakan:</strong> Menu <strong>Beranda</strong> (Pertanyaan Pemantik).</span>
               </div>
             </div>
           )}
