@@ -36,6 +36,18 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
   const [classData, setClassData] = useState<StudentActivityResult[]>([])
   const [isSampleData, setIsSampleData] = useState<boolean>(false)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string>('')
+  const [connectionStatus, setConnectionStatus] = useState<{
+    connected: boolean
+    message: string
+    errorDetail?: string
+    timestamp?: string
+  }>({
+    connected: false,
+    message: 'Menghubungkan ke Cloud Firestore...',
+  })
+  const [rawFirestoreData, setRawFirestoreData] = useState<Record<string, any[]>>({})
+  const [totalMuridFirestore, setTotalMuridFirestore] = useState<number>(0)
+  const [totalNilaiFirestore, setTotalNilaiFirestore] = useState<number>(0)
   const [serverStatus, setServerStatus] = useState<{
     isOnline: boolean
     endpoint: string
@@ -77,11 +89,22 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
           setIsSampleData(response.isMockSample)
           setLastUpdatedAt(response.lastUpdatedAt)
           setServerStatus(response.serverStatus)
+          if (response.connectionStatus) {
+            setConnectionStatus(response.connectionStatus)
+          }
+          if (response.rawFirestoreData) {
+            setRawFirestoreData(response.rawFirestoreData)
+          }
+          setTotalMuridFirestore(response.totalMurid ?? 0)
+          setTotalNilaiFirestore(response.totalNilaiMasuk ?? 0)
           if (response.data.length > 0) {
             setSelectedActivity((prev) => prev || response.data[0])
           }
         } else {
           setErrorMessage(response.error || 'Gagal memuat hasil belajar siswa.')
+          if (response.connectionStatus) {
+            setConnectionStatus(response.connectionStatus)
+          }
         }
       } catch (err) {
         if (cancelled) return
@@ -320,6 +343,10 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
             <ResultsListTab
               data={classData}
               onSelectActivity={handleSelectActivity}
+              connectionStatus={connectionStatus}
+              rawFirestoreData={rawFirestoreData}
+              totalMuridFirestore={totalMuridFirestore}
+              totalNilaiFirestore={totalNilaiFirestore}
             />
           )}
 

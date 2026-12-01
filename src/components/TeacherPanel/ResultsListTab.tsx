@@ -4,9 +4,28 @@ import type { StudentActivityResult } from '../../types/teacher'
 interface ResultsListTabProps {
   data: StudentActivityResult[]
   onSelectActivity: (item: StudentActivityResult) => void
+  connectionStatus?: {
+    connected: boolean
+    message: string
+    errorDetail?: string
+    timestamp?: string
+  }
+  rawFirestoreData?: Record<string, any[]>
+  totalMuridFirestore?: number
+  totalNilaiFirestore?: number
 }
 
-export function ResultsListTab({ data, onSelectActivity }: ResultsListTabProps) {
+export function ResultsListTab({
+  data,
+  onSelectActivity,
+  connectionStatus = { connected: true, message: 'Terhubung ke Firebase' },
+  rawFirestoreData = {},
+  totalMuridFirestore = 0,
+  totalNilaiFirestore = 0,
+}: ResultsListTabProps) {
+  // State Debug View (Instruksi Nomor 6)
+  const [showRawDebug, setShowRawDebug] = useState(false)
+
   // State Filter & Pencarian
   const [searchQuery, setSearchQuery] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all') // 'all' | 'selesai' | 'sedang_dikerjakan'
@@ -137,6 +156,75 @@ export function ResultsListTab({ data, onSelectActivity }: ResultsListTabProps) 
 
   return (
     <div className="tab-results-content animate-fade-in">
+      {/* 3 KOTAK INFO UTAMA FIRESTORE SESUAI INSTRUKSI NOMOR 5 */}
+      <div className="firestore-primary-info-grid">
+        {/* Kotak 1: Total Murid di Firestore */}
+        <div className="firestore-stat-card card-total-murid">
+          <div className="stat-card-icon-bubble" style={{ background: '#e0f2fe', color: '#0369a1' }}>
+            👨‍🎓
+          </div>
+          <div className="stat-card-content">
+            <div className="stat-card-title">Total Murid di Firestore</div>
+            <div className="stat-card-value">{totalMuridFirestore}</div>
+            <div className="stat-card-sub">Murid terdaftar di Cloud Firestore</div>
+          </div>
+        </div>
+
+        {/* Kotak 2: Total Nilai Masuk */}
+        <div className="firestore-stat-card card-total-nilai">
+          <div className="stat-card-icon-bubble" style={{ background: '#ecfdf5', color: '#047857' }}>
+            📝
+          </div>
+          <div className="stat-card-content">
+            <div className="stat-card-title">Total Nilai Masuk</div>
+            <div className="stat-card-value">{totalNilaiFirestore}</div>
+            <div className="stat-card-sub">Hasil evaluasi kuis yang diterima</div>
+          </div>
+        </div>
+
+        {/* Kotak 3: Status Koneksi */}
+        <div
+          className={`firestore-stat-card card-status-koneksi ${
+            connectionStatus.connected ? 'is-connected' : 'is-error'
+          }`}
+        >
+          <div
+            className="stat-card-icon-bubble"
+            style={{
+              background: connectionStatus.connected ? '#dcfce7' : '#fee2e2',
+              color: connectionStatus.connected ? '#15803d' : '#b91c1c',
+            }}
+          >
+            {connectionStatus.connected ? '🟢' : '🔴'}
+          </div>
+          <div className="stat-card-content">
+            <div className="stat-card-title">Status Koneksi</div>
+            <div
+              className="stat-card-value"
+              style={{
+                fontSize: '17px',
+                color: connectionStatus.connected ? '#15803d' : '#b91c1c',
+                fontWeight: 800,
+              }}
+            >
+              {connectionStatus.connected ? 'Terhubung ke Firebase' : 'Koneksi Gagal'}
+            </div>
+            <div
+              className="stat-card-sub"
+              style={{
+                color: connectionStatus.connected ? '#166534' : '#991b1b',
+                marginTop: '3px',
+                fontSize: '11px',
+                wordBreak: 'break-word',
+              }}
+            >
+              {connectionStatus.connected
+                ? 'Cloud Firestore Online (100% Data Riil)'
+                : connectionStatus.errorDetail || connectionStatus.message || 'Error koneksi database.'}
+            </div>
+          </div>
+        </div>
+      </div>
       {/* Kartu Ringkasan Cepat */}
       <div
         style={{
@@ -644,6 +732,14 @@ export function ResultsListTab({ data, onSelectActivity }: ResultsListTabProps) 
             </div>
           </div>
         </>
+      ) : data.length === 0 ? (
+        <div className="panel-state-card" style={{ padding: '36px 20px', textAlign: 'center' }}>
+          <div className="panel-state-icon" style={{ fontSize: '42px', marginBottom: '12px' }}>📭</div>
+          <h3 style={{ fontSize: '18px', color: '#0f172a', marginBottom: '8px' }}>Belum Ada Data Siswa di Cloud Firestore</h3>
+          <p style={{ color: '#64748b', maxWidth: '560px', margin: '0 auto 16px', lineHeight: 1.6, fontSize: '14px' }}>
+            Dashboard Guru kini terhubung 100% langsung ke Cloud Firestore tanpa data dummy lokal. Data akan otomatis muncul saat siswa menyelesaikan kuis atau saat dokumen murid tersedia pada koleksi Firestore.
+          </p>
+        </div>
       ) : (
         <div className="panel-state-card">
           <div className="panel-state-icon">🔍</div>
@@ -656,6 +752,52 @@ export function ResultsListTab({ data, onSelectActivity }: ResultsListTabProps) 
           </button>
         </div>
       )}
+
+      {/* Bagian Tombol & Tampilan Data Mentah (Debug) sesuai Instruksi Nomor 6 */}
+      <div className="firestore-debug-section">
+        <div className="debug-toggle-bar">
+          <button
+            type="button"
+            className="btn-debug-toggle"
+            onClick={() => setShowRawDebug((prev) => !prev)}
+            title="Klik untuk menampilkan dokumen mentah dari Cloud Firestore"
+          >
+            <span>{showRawDebug ? '✕' : '🔍'}</span>
+            <span>{showRawDebug ? 'Sembunyikan Data Mentah (Debug)' : 'Lihat Data Mentah (Debug)'}</span>
+          </button>
+          <span className="debug-stats-text">
+            Koleksi Firestore:{' '}
+            {Object.entries(rawFirestoreData || {})
+              .map(([col, docs]) => `${col} (${docs.length})`)
+              .join(' • ')}
+          </span>
+        </div>
+
+        {showRawDebug && (
+          <div className="debug-json-container animate-fade-in">
+            <div className="debug-json-header">
+              <span className="debug-json-title">
+                📋 JSON Mentah Cloud Firestore ({Object.values(rawFirestoreData || {}).flat().length} dokumen)
+              </span>
+              <button
+                type="button"
+                className="btn-copy-debug-json"
+                onClick={() => {
+                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                    navigator.clipboard.writeText(JSON.stringify(rawFirestoreData, null, 2))
+                    alert('Data mentah JSON Firestore berhasil disalin ke clipboard!')
+                  }
+                }}
+              >
+                📋 Salin JSON
+              </button>
+            </div>
+            <pre className="debug-raw-pre">
+              {JSON.stringify(rawFirestoreData || {}, null, 2)}
+            </pre>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -55,6 +55,15 @@ export interface ListClassResponse {
   isMockSample: boolean
   lastUpdatedAt: string
   totalCount: number
+  totalMurid?: number
+  totalNilaiMasuk?: number
+  connectionStatus?: {
+    connected: boolean
+    message: string
+    errorDetail?: string
+    timestamp: string
+  }
+  rawFirestoreData?: Record<string, any[]>
   serverStatus: {
     isOnline: boolean
     endpoint: string

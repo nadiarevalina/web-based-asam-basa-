@@ -20,7 +20,7 @@ import {
   collection,
   getDocs,
   query,
-  orderBy,
+  where,
   serverTimestamp,
   type DocumentData,
 } from 'firebase/firestore'
@@ -504,34 +504,358 @@ export async function saveActivityToFirestore(
   }
 }
 
+export interface FirestoreClassroomData {
+  success: boolean
+  dataSiswa: StudentActivityResult[]
+  rawFirestoreData: Record<string, any[]>
+  totalMurid: number
+  totalNilaiMasuk: number
+  connectionStatus: {
+    connected: boolean
+    message: string
+    errorDetail?: string
+    timestamp: string
+  }
+}
+
+/**
+ * Mengambil data hasil belajar siswa secara komprehensif dari Cloud Firestore.
+ * Memeriksa seluruh variasi koleksi: 'users', 'murid', 'students', 'student_activities', dan 'data_siswa'.
+ * Sesuai instruksi:
+ * - Query role: Cek role == 'siswa', jika kosong atau berbeda, ambil semua data tanpa filter role.
+ * - Membaca data 100% dari Firestore untuk seluruh murid (bukan 1 murid).
+ * - Mengembalikan total murid, total nilai masuk, status koneksi, dan data mentah untuk debug.
+ * - Mencetak console.log("DATA SISWA DARI FIREBASE:", dataSiswa).
+ */
+export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassroomData> {
+  const { isConfigured, db } = initFirebase()
+  const rawFirestoreData: Record<string, any[]> = {
+    student_activities: [],
+    users: [],
+    murid: [],
+    students: [],
+    data_siswa: [],
+  }
+
+  if (!isConfigured || !db) {
+    const errorMsg = 'Cloud Firestore tidak aktif atau konfigurasi Firebase belum lengkap di .env.'
+    console.warn(errorMsg)
+    return {
+      success: false,
+      dataSiswa: [],
+      rawFirestoreData,
+      totalMurid: 0,
+      totalNilaiMasuk: 0,
+      connectionStatus: {
+        connected: false,
+        message: 'Koneksi Gagal: Konfigurasi Firebase belum lengkap.',
+        errorDetail: errorMsg,
+        timestamp: new Date().toISOString(),
+      },
+    }
+  }
+
+  let connectionSuccess = false
+  let lastError: Error | null = null
+
+  // 1. Ambil data dari koleksi 'student_activities' (tanpa filter/orderBy wajib agar tidak gagal index)
+  try {
+    const actSnap = await getDocs(collection(db, 'student_activities'))
+    connectionSuccess = true
+    const actList: any[] = []
+    actSnap.forEach((d) => {
+      actList.push({ id: d.id, ...d.data() })
+    })
+    rawFirestoreData['student_activities'] = actList
+  } catch (err: unknown) {
+    const errorObj = err instanceof Error ? err : new Error(String(err))
+    console.warn('Kendala pembacaan koleksi student_activities:', errorObj.message)
+    lastError = errorObj
+  }
+
+  // 2. Ambil data dari koleksi 'users'
+  // Aturan: Jika di Firestore field role-nya siswa, maka query-nya harus where("role", "==", "siswa").
+  // Kalau field role-nya beda atau kosong, jangan pakai filter role dulu, tampilkan semua data.
+  try {
+    let usersDocs: any[] = []
+    let queryWithRoleWorked = false
+
+    try {
+      const qRole = query(collection(db, 'users'), where('role', '==', 'siswa'))
+      const roleSnap = await getDocs(qRole)
+      connectionSuccess = true
+      if (!roleSnap.empty) {
+        queryWithRoleWorked = true
+        roleSnap.forEach((d) => {
+          usersDocs.push({ id: d.id, ...d.data() })
+        })
+      }
+    } catch (err: unknown) {
+      console.warn('Query where role==siswa kendala:', err)
+      lastError = err instanceof Error ? err : new Error(String(err))
+    }
+
+    // Jika filter role kosong atau tidak menghasilkan data, ambil semua dokumen dari 'users'
+    if (!queryWithRoleWorked || usersDocs.length === 0) {
+      try {
+        const allSnap = await getDocs(collection(db, 'users'))
+        connectionSuccess = true
+        allSnap.forEach((d) => {
+          const val = d.data() as any
+          // Hindari memasukkan akun guru sebagai data murid
+          if (val.role !== 'guru') {
+            usersDocs.push({ id: d.id, ...val })
+          }
+        })
+      } catch (err: unknown) {
+        console.warn('Query seluruh koleksi users kendala:', err)
+        if (!lastError) lastError = err instanceof Error ? err : new Error(String(err))
+      }
+    }
+
+    rawFirestoreData['users'] = usersDocs
+  } catch (err: unknown) {
+    console.warn('Kendala koleksi users:', err)
+  }
+
+  // 3. Ambil data dari koleksi 'murid' (jika digunakan oleh project)
+  try {
+    const muridSnap = await getDocs(collection(db, 'murid'))
+    connectionSuccess = true
+    const muridList: any[] = []
+    muridSnap.forEach((d) => {
+      muridList.push({ id: d.id, ...d.data() })
+    })
+    rawFirestoreData['murid'] = muridList
+  } catch {
+    // Koleksi murid opsional
+  }
+
+  // 4. Ambil data dari koleksi 'students' (jika digunakan oleh project)
+  try {
+    const studentsSnap = await getDocs(collection(db, 'students'))
+    connectionSuccess = true
+    const studentsList: any[] = []
+    studentsSnap.forEach((d) => {
+      studentsList.push({ id: d.id, ...d.data() })
+    })
+    rawFirestoreData['students'] = studentsList
+  } catch {
+    // Koleksi students opsional
+  }
+
+  // 5. Ambil data dari koleksi 'data_siswa' (jika ada)
+  try {
+    const dataSiswaSnap = await getDocs(collection(db, 'data_siswa'))
+    connectionSuccess = true
+    const dataSiswaList: any[] = []
+    dataSiswaSnap.forEach((d) => {
+      dataSiswaList.push({ id: d.id, ...d.data() })
+    })
+    rawFirestoreData['data_siswa'] = dataSiswaList
+  } catch {
+    // Koleksi data_siswa opsional
+  }
+
+  // Normalisasi seluruh dokumen Firestore menjadi objek StudentActivityResult standar
+  const dataSiswa: StudentActivityResult[] = []
+
+  // A. Masukkan dari student_activities
+  rawFirestoreData['student_activities'].forEach((act: any) => {
+    const scoreVal =
+      act.score !== undefined
+        ? act.score
+        : act.nilai !== undefined
+        ? act.nilai
+        : act.skor !== undefined
+        ? act.skor
+        : null
+
+    dataSiswa.push({
+      id: act.id || `act_${Math.random().toString(36).substring(2, 9)}`,
+      ownerId: act.ownerId || act.userId || act.uid || act.id,
+      alias: act.alias || act.studentName || act.nama || act.fullName || 'Siswa',
+      schoolClass: act.schoolClass || act.class || act.kelas || 'XI MIPA',
+      activityId: act.activityId || 'kuis-m1-asam-basa',
+      activityTitle: act.activityTitle || act.title || 'Kuis Evaluasi Modul 1 Asam Basa',
+      activityType: (act.activityType as any) || 'kuis_evaluasi',
+      questionVersion: act.questionVersion || '2.0.0',
+      score: typeof scoreVal === 'number' ? scoreVal : null,
+      correctCount:
+        typeof act.correctCount === 'number'
+          ? act.correctCount
+          : typeof scoreVal === 'number'
+          ? Math.round(scoreVal / 10)
+          : 0,
+      wrongCount:
+        typeof act.wrongCount === 'number'
+          ? act.wrongCount
+          : typeof scoreVal === 'number'
+          ? 10 - Math.round(scoreVal / 10)
+          : 0,
+      totalQuestions: typeof act.totalQuestions === 'number' ? act.totalQuestions : 10,
+      progressCount:
+        typeof act.progressCount === 'number'
+          ? act.progressCount
+          : scoreVal !== null
+          ? 10
+          : 0,
+      durationSeconds: typeof act.durationSeconds === 'number' ? act.durationSeconds : 180,
+      answers: act.answers || {},
+      status: act.status || (scoreVal !== null ? 'diterima_server' : 'sedang_dikerjakan'),
+      storageStatus: 'SENT',
+      startedAt: act.startedAt || act.completedAt || new Date().toISOString(),
+      completedAt: act.completedAt || act.createdAt || new Date().toISOString(),
+      serverReceivedAt:
+        act.serverReceivedAt || act.syncedAt || act.completedAt || new Date().toISOString(),
+      serverAckId: act.serverAckId || `SRV-ACK-${(act.id || '').substring(0, 6)}`,
+      isSampleData: false,
+      attemptNumber: act.attemptNumber || 1,
+      isCompleted: act.isCompleted ?? (scoreVal !== null),
+    })
+  })
+
+  // B. Masukkan data murid dari koleksi 'users', 'murid', 'students', dan 'data_siswa'
+  const combinedUserEntries = [
+    ...rawFirestoreData['users'],
+    ...rawFirestoreData['murid'],
+    ...rawFirestoreData['students'],
+    ...rawFirestoreData['data_siswa'],
+  ]
+
+  const existingActivityOwnerIds = new Set(dataSiswa.map((item) => item.ownerId))
+  const existingDocIds = new Set(dataSiswa.map((item) => item.id))
+
+  combinedUserEntries.forEach((u: any) => {
+    const uid = u.id || u.uid || u.email || u.nama || u.fullName
+    const hasExistingActivity = existingActivityOwnerIds.has(uid) || existingDocIds.has(u.id)
+    const hasDirectScore = u.nilai !== undefined || u.score !== undefined || u.skor !== undefined
+
+    // Jika murid ini belum ada aktivitasnya atau memiliki field skor langsung pada dokumennya
+    if ((!hasExistingActivity || hasDirectScore) && !existingDocIds.has(u.id)) {
+      const scoreVal =
+        u.nilai !== undefined
+          ? u.nilai
+          : u.score !== undefined
+          ? u.score
+          : u.skor !== undefined
+          ? u.skor
+          : null
+
+      dataSiswa.push({
+        id: u.id || `usr_${Math.random().toString(36).substring(2, 9)}`,
+        ownerId: uid || u.id,
+        alias:
+          u.nama ||
+          u.fullName ||
+          u.name ||
+          u.displayName ||
+          u.username ||
+          (u.email ? u.email.split('@')[0] : `Siswa ${(u.id || '').substring(0, 6)}`),
+        schoolClass: u.kelas || u.schoolClass || u.class || 'XI MIPA',
+        activityId: u.activityId || u.kegiatanId || 'kuis-m1-asam-basa',
+        activityTitle:
+          u.activityTitle || u.kegiatan || u.topik || 'Evaluasi Pembelajaran Asam Basa',
+        activityType: (u.activityType as any) || 'kuis_evaluasi',
+        questionVersion: u.questionVersion || '2.0.0',
+        score: typeof scoreVal === 'number' ? scoreVal : null,
+        correctCount:
+          typeof u.correctCount === 'number'
+            ? u.correctCount
+            : typeof scoreVal === 'number'
+            ? Math.round(scoreVal / 10)
+            : 0,
+        wrongCount:
+          typeof u.wrongCount === 'number'
+            ? u.wrongCount
+            : typeof scoreVal === 'number'
+            ? 10 - Math.round(scoreVal / 10)
+            : 0,
+        totalQuestions: typeof u.totalQuestions === 'number' ? u.totalQuestions : 10,
+        progressCount:
+          typeof u.progressCount === 'number'
+            ? u.progressCount
+            : scoreVal !== null
+            ? 10
+            : 0,
+        durationSeconds: typeof u.durationSeconds === 'number' ? u.durationSeconds : 180,
+        answers: u.jawaban || u.answers || {},
+        status: u.status || (scoreVal !== null ? 'diterima_server' : 'sedang_dikerjakan'),
+        storageStatus: 'SENT',
+        startedAt: u.startedAt || u.completedAt || u.createdAt || new Date().toISOString(),
+        completedAt: u.completedAt || u.tanggal || u.createdAt || new Date().toISOString(),
+        serverReceivedAt:
+          u.serverReceivedAt || u.syncedAt || u.createdAt || new Date().toISOString(),
+        serverAckId: u.serverAckId || `SRV-ACK-${(u.id || '').substring(0, 6)}`,
+        isSampleData: false,
+        attemptNumber: u.attemptNumber || 1,
+        isCompleted: u.isCompleted ?? (scoreVal !== null),
+      })
+      existingDocIds.add(u.id)
+    }
+  })
+
+  // Hitung Total Murid di Firestore (ID murid unik)
+  const uniqueStudentIds = new Set<string>()
+  dataSiswa.forEach((item) => {
+    if (item.ownerId) uniqueStudentIds.add(item.ownerId)
+    else if (item.alias) uniqueStudentIds.add(item.alias)
+  })
+  combinedUserEntries.forEach((u: any) => {
+    const uid = u.id || u.uid || u.email || u.nama || u.fullName
+    if (uid) uniqueStudentIds.add(uid)
+  })
+  const totalMurid = uniqueStudentIds.size
+
+  // Hitung Total Nilai Masuk
+  const totalNilaiMasuk = dataSiswa.filter(
+    (item) => item.score !== null && item.score !== undefined
+  ).length
+
+  // Urutkan data berdasarkan waktu terbaru
+  dataSiswa.sort((a, b) => {
+    const tA = new Date(a.completedAt || a.serverReceivedAt || 0).getTime()
+    const tB = new Date(b.completedAt || b.serverReceivedAt || 0).getTime()
+    return tB - tA
+  })
+
+  // Status Koneksi
+  const totalDocsCount = Object.values(rawFirestoreData).reduce(
+    (acc, list) => acc + list.length,
+    0
+  )
+  const isConnected = connectionSuccess || totalDocsCount > 0
+
+  const connectionStatus = {
+    connected: isConnected,
+    message: isConnected
+      ? 'Terhubung ke Firebase'
+      : lastError
+      ? `Gagal terhubung ke Firebase: ${lastError.message}`
+      : 'Koneksi ke Firebase gagal.',
+    errorDetail: lastError ? `${lastError.name}: ${lastError.message}` : undefined,
+    timestamp: new Date().toISOString(),
+  }
+
+  // CETAK CONSOLE LOG SESUAI INSTRUKSI WAJIB NOMOR 7
+  console.log('DATA SISWA DARI FIREBASE:', dataSiswa)
+
+  return {
+    success: isConnected,
+    dataSiswa,
+    rawFirestoreData,
+    totalMurid,
+    totalNilaiMasuk,
+    connectionStatus,
+  }
+}
+
 /**
  * Mengambil daftar aktivitas siswa dari Cloud Firestore untuk Panel Guru
  */
 export async function fetchActivitiesFromFirestore(): Promise<StudentActivityResult[]> {
-  const { isConfigured } = initFirebase()
-  if (!isConfigured || !db) {
-    return []
-  }
-
-  try {
-    const colRef = collection(db, 'student_activities')
-    const q = query(colRef, orderBy('completedAt', 'desc'))
-    const querySnapshot = await getDocs(q)
-
-    const list: StudentActivityResult[] = []
-    querySnapshot.forEach((d: any) => {
-      const data = d.data() as StudentActivityResult
-      list.push({
-        ...data,
-        id: d.id,
-      })
-    })
-
-    return list
-  } catch (err) {
-    console.warn('Gagal memuat aktivitas dari Firestore (mungkin rules belum dikonfigurasi):', err)
-    return []
-  }
+  const result = await fetchClassroomDataFromFirestore()
+  return result.dataSiswa
 }
 
 /**

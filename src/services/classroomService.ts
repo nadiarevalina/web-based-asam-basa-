@@ -8,8 +8,7 @@ import type {
   TeacherRecommendation,
 } from '../types/teacher'
 import { MODULE_1_HOTS_QUESTIONS } from '../data/module1QuizData'
-import { getAllExperiments } from './authStorage'
-import { fetchActivitiesFromFirestore, initFirebase } from './firebaseService'
+import { fetchClassroomDataFromFirestore } from './firebaseService'
 
 /**
  * Registry pencocokan bank soal berdasarkan questionVersion
@@ -25,10 +24,9 @@ export function getQuestionsByVersion(version: string): Module1QuizQuestion[] | 
 
 /**
  * Data Contoh Hasil Belajar Siswa (DATA CONTOH)
- * Digunakan sebagai preview terverifikasi untuk pengujian panel guru
- * ketika database cloud belum dihubungkan secara fisik.
+ * Disimpan sebagai referensi struktur pengujian jika dibutuhkan.
  */
-const VERIFIED_SAMPLE_RESULTS: StudentActivityResult[] = [
+export const VERIFIED_SAMPLE_RESULTS: StudentActivityResult[] = [
   {
     id: 'percobaan-A01',
     ownerId: 'usr_siswa_uji_a',
@@ -335,13 +333,14 @@ const VERIFIED_SAMPLE_RESULTS: StudentActivityResult[] = [
 
 /**
  * Layanan listClass()
- * Mengambil daftar hasil belajar seluruh kelas untuk guru yang terotorisasi
+ * Mengambil daftar hasil belajar seluruh kelas untuk guru yang terotorisasi.
+ * 100% menggunakan data dari Cloud Firestore tanpa data dummy / localStorage.
  */
 export async function listClass(user: UserAccount | null): Promise<ListClassResponse> {
   // Simulasi latensi jaringan server
-  await new Promise((resolve) => setTimeout(resolve, 350))
+  await new Promise((resolve) => setTimeout(resolve, 200))
 
-  // 1. Verifikasi Keamanan Hak Akses (RBAC)
+  // 1. Verifikasi Keamanan Hak Akses (RBAC) - Hanya akun guru yang diizinkan
   if (!user || user.role !== 'guru') {
     return {
       success: false,
@@ -350,6 +349,8 @@ export async function listClass(user: UserAccount | null): Promise<ListClassResp
       isMockSample: false,
       lastUpdatedAt: new Date().toISOString(),
       totalCount: 0,
+      totalMurid: 0,
+      totalNilaiMasuk: 0,
       serverStatus: {
         isOnline: true,
         endpoint: '/api/v1/classroom/results',
@@ -359,108 +360,22 @@ export async function listClass(user: UserAccount | null): Promise<ListClassResp
     }
   }
 
-  // 2. Baca data dari Cloud Firestore jika Firebase aktif
-  let cloudResults: StudentActivityResult[] = []
-  try {
-    const { isConfigured } = initFirebase()
-    if (isConfigured) {
-      cloudResults = await fetchActivitiesFromFirestore()
-    }
-  } catch (err) {
-    console.warn('Gagal memuat aktivitas dari Firestore:', err)
-  }
-
-  // 3. Baca data eksperimen lokal yang sudah diterima server atau sedang dikerjakan
-  const localExperiments = getAllExperiments()
-  const localSyncedResults: StudentActivityResult[] = localExperiments
-    .filter(
-      (exp) =>
-        (exp.status === 'diterima_server' ||
-          exp.status === 'dibaca_guru' ||
-          exp.status === 'sedang_dikerjakan') &&
-        exp.ownerId
-    )
-    .map((exp) => {
-      const isQuiz = exp.experimentType === 'kuis_evaluasi'
-      const isOngoing = exp.status === 'sedang_dikerjakan'
-      const computedScore = isOngoing
-        ? null
-        : (exp.details.score ?? (exp.details.isHypothesisCorrect ? 100 : 80))
-
-      // AD14-02: Gunakan jawaban asli siswa secara autentik!
-      // JANGAN PERNAH menimpa jawaban siswa dengan template jawaban fiktif!
-      const answersObj = exp.details.answers && Object.keys(exp.details.answers).length > 0
-        ? (exp.details.answers as Record<string, string>)
-        : isQuiz
-        ? {} // Jika data legacy tidak menyertakan rincian, berikan objek kosong dan jangan mengarang jawaban
-        : (exp.details.colorName ? { '1': exp.details.colorName } : {})
-
-      const totalQ = exp.details.totalQuestions ?? (isQuiz ? 10 : 1)
-      const prog = exp.details.progressCount ?? (exp.details.answeredCount ?? (isOngoing ? 0 : totalQ))
-
-      return {
-        id: exp.id,
-        ownerId: exp.ownerId || 'anon',
-        alias: exp.ownerName || 'Siswa',
-        schoolClass: exp.ownerClass || 'XI MIPA',
-        activityId: isQuiz ? 'kuis-m1-asam-basa' : 'lab-uji-indikator',
-        activityTitle: exp.title,
-        activityType: isQuiz ? 'kuis_evaluasi' : 'lab_simulasi',
-        questionVersion: exp.details.questionVersion || '2.0.0',
-        score: computedScore,
-        correctCount: exp.details.correctCount ?? (isOngoing ? 0 : 1),
-        wrongCount: exp.details.wrongCount ?? 0,
-        totalQuestions: totalQ,
-        progressCount: prog,
-        isCompleted: !isOngoing,
-        durationSeconds: exp.details.durationSeconds ?? 180,
-        answers: answersObj,
-        status: exp.status as 'diterima_server' | 'dibaca_guru' | 'sedang_dikerjakan',
-        storageStatus: 'SENT' as const,
-        startedAt: exp.details.startedAt || exp.createdAt,
-        completedAt: isOngoing ? (exp.details.startedAt || exp.createdAt) : exp.createdAt,
-        serverReceivedAt: exp.serverReceivedAt || exp.createdAt,
-        serverAckId: exp.serverAckId || (isOngoing ? 'DRAFT-LOCAL' : exp.id),
-        teacherRating: exp.teacherRating,
-        teacherFeedback: exp.teacherFeedback,
-        teacherReadAt: exp.teacherReadAt,
-        isSampleData: false, // Berasal dari aksi nyata pengguna di sesi ini
-        attemptNumber: 1,
-      }
-    })
-
-  // Gabungkan hasil cloud dan lokal
-  const realSyncedResults = [...cloudResults]
-  const existingCloudIds = new Set(cloudResults.map((r) => r.id))
-  localSyncedResults.forEach((lr) => {
-    if (!existingCloudIds.has(lr.id)) {
-      realSyncedResults.push(lr)
-    }
-  })
-
-  // 4. Gabungkan dengan data contoh terverifikasi (hindari duplikasi id)
-  const existingIds = new Set(realSyncedResults.map((r) => r.id))
-  const combined = [...realSyncedResults]
-
-  VERIFIED_SAMPLE_RESULTS.forEach((sample) => {
-    if (!existingIds.has(sample.id)) {
-      combined.push(sample)
-    }
-  })
-
-  // Urutkan berdasarkan waktu serverReceivedAt terbaru
-  combined.sort((a, b) => new Date(b.serverReceivedAt).getTime() - new Date(a.serverReceivedAt).getTime())
-
-  const hasOnlyMockData = realSyncedResults.length === 0
+  // 2. Ambil data 100% dari Cloud Firestore
+  const firestoreData = await fetchClassroomDataFromFirestore()
 
   return {
-    success: true,
-    data: combined,
-    isMockSample: hasOnlyMockData,
+    success: firestoreData.success || firestoreData.connectionStatus.connected,
+    data: firestoreData.dataSiswa,
+    isMockSample: false,
     lastUpdatedAt: new Date().toISOString(),
-    totalCount: combined.length,
+    totalCount: firestoreData.dataSiswa.length,
+    totalMurid: firestoreData.totalMurid,
+    totalNilaiMasuk: firestoreData.totalNilaiMasuk,
+    connectionStatus: firestoreData.connectionStatus,
+    rawFirestoreData: firestoreData.rawFirestoreData,
+    error: firestoreData.connectionStatus.connected ? undefined : firestoreData.connectionStatus.message,
     serverStatus: {
-      isOnline: true,
+      isOnline: firestoreData.connectionStatus.connected,
       endpoint: '/api/v1/classroom/results',
       latencyMs: 38,
       activeTeacherUid: user.id,
