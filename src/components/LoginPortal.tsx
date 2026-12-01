@@ -12,7 +12,6 @@ import {
   logoutUser,
   getAllExperiments,
   getExperimentsByOwner,
-  linkExperimentsToAccount,
   enqueueExperiments,
   sendQueueToServer,
   teacherReviewExperiment,
@@ -41,8 +40,6 @@ interface LoginPortalProps {
 
 export function LoginPortal({
   onNavigateHome,
-  onNavigateLab,
-  onNavigateQuiz,
   onNavigateGuru,
 }: LoginPortalProps) {
   // State Autentikasi
@@ -83,7 +80,6 @@ export function LoginPortal({
 
   // State Percobaan & Antrean
   const [allExperiments, setAllExperiments] = useState<ExperimentItem[]>(() => getAllExperiments())
-  const [selectedUnlinkedIds, setSelectedUnlinkedIds] = useState<string[]>([])
   const [isSyncing, setIsSyncing] = useState<boolean>(false)
   const [serverLogs, setServerLogs] = useState<ServerSyncLog[]>(() => getServerLogs())
   const [actionAlert, setActionAlert] = useState<{ type: 'success' | 'info' | 'error'; message: string } | null>(null)
@@ -331,47 +327,6 @@ export function LoginPortal({
   // ==========================================================================
 
   const unlinkedList = allExperiments.filter((exp) => exp.status === 'belum_dikaitkan' || !exp.ownerId)
-
-  const toggleSelectUnlinked = (id: string) => {
-    setSelectedUnlinkedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    )
-  }
-
-  const handleSelectAllUnlinked = () => {
-    if (selectedUnlinkedIds.length === unlinkedList.length) {
-      setSelectedUnlinkedIds([])
-    } else {
-      setSelectedUnlinkedIds(unlinkedList.map((item) => item.id))
-    }
-  }
-
-  const handleLinkSelectedToAccount = () => {
-    if (!currentUser) {
-      setActionAlert({
-        type: 'error',
-        message: 'Silakan masuk ke akun terlebih dahulu sebelum menautkan hasil percobaan.',
-      })
-      return
-    }
-    if (selectedUnlinkedIds.length === 0) {
-      setActionAlert({
-        type: 'info',
-        message: 'Pilih minimal satu hasil percobaan yang ingin dikaitkan ke akun.',
-      })
-      return
-    }
-
-    const res = linkExperimentsToAccount(selectedUnlinkedIds, currentUser)
-    if (res.success) {
-      setActionAlert({
-        type: 'success',
-        message: `Berhasil menautkan ${res.count} hasil percobaan ke akun ${currentUser.fullName}! ID Percobaan tetap dipertahankan.`,
-      })
-      setSelectedUnlinkedIds([])
-      refreshData()
-    }
-  }
 
   // ==========================================================================
   // Handler Antrekan & Kirim ke Server
@@ -1201,148 +1156,6 @@ export function LoginPortal({
                 Saat dikaitkan ke akun Anda, <strong>identitas pemilik</strong> akan dicatat dan <strong>ID Percobaan asli akan tetap dipertahankan</strong> secara utuh.
               </p>
             </div>
-          </div>
-
-          <div className="portal-card">
-            <div className="portal-card-header-row">
-              <div>
-                <h4 className="portal-card-title">Daftar Hasil yang Belum Dikaitkan ({unlinkedList.length})</h4>
-                <span className="portal-card-subtitle">
-                  Centang hasil di bawah ini untuk dikaitkan dengan akun{' '}
-                  <strong>{currentUser ? currentUser.fullName : '(Harap Masuk Akun)'}</strong>
-                </span>
-              </div>
-
-              <div className="header-actions-group">
-                <button
-                  type="button"
-                  className="btn btn-outline-cyan btn-sm"
-                  onClick={handleSelectAllUnlinked}
-                  disabled={unlinkedList.length === 0}
-                >
-                  {selectedUnlinkedIds.length === unlinkedList.length && unlinkedList.length > 0
-                    ? 'Batal Pilih Semua'
-                    : 'Pilih Semua'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={handleLinkSelectedToAccount}
-                  disabled={selectedUnlinkedIds.length === 0 || !currentUser}
-                >
-                  Kaitkan {selectedUnlinkedIds.length > 0 ? `(${selectedUnlinkedIds.length})` : ''} ke Akun Saya →
-                </button>
-              </div>
-            </div>
-
-            {unlinkedList.length === 0 ? (
-              <div className="empty-state-box">
-                <div className="empty-icon">🎉</div>
-                <h5>Semua hasil percobaan sudah dikaitkan ke akun!</h5>
-                <p>
-                  Belum ada percobaan baru yang belum bertuan. Anda dapat melakukan pengujian baru di Lab Virtual atau mengerjakan kuis untuk menghasilkan catatan baru.
-                </p>
-                <div className="empty-action-buttons">
-                  {onNavigateLab && (
-                    <button
-                      type="button"
-                      className="btn btn-outline-cyan btn-sm"
-                      onClick={onNavigateLab}
-                    >
-                      Buka Lab Virtual
-                    </button>
-                  )}
-                  {onNavigateQuiz && (
-                    <button
-                      type="button"
-                      className="btn btn-outline-cyan btn-sm"
-                      onClick={onNavigateQuiz}
-                    >
-                      Buka Kuis Asam Basa
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="experiments-table-wrapper">
-                <table className="chem-table portal-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '40px' }}>Pilih</th>
-                      <th>ID Percobaan (Tetap)</th>
-                      <th>Jenis & Judul</th>
-                      <th>Detail Pengamatan / Nilai</th>
-                      <th>Waktu Uji</th>
-                      <th>Status Kepemilikan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {unlinkedList.map((item) => {
-                      const isSelected = selectedUnlinkedIds.includes(item.id)
-                      return (
-                        <tr
-                          key={item.id}
-                          className={isSelected ? 'row-selected' : ''}
-                          onClick={() => toggleSelectUnlinked(item.id)}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <td onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => toggleSelectUnlinked(item.id)}
-                              aria-label={`Pilih percobaan ${item.id}`}
-                            />
-                          </td>
-                          <td>
-                            <code className="font-mono experiment-id-tag">{item.id}</code>
-                          </td>
-                          <td>
-                            <div className="item-title-type">
-                              <span className="item-type-pill">
-                                {item.experimentType === 'lab_simulasi'
-                                  ? '🔬 Lab Virtual'
-                                  : '📝 Kuis Modul'}
-                              </span>
-                              <strong>{item.title}</strong>
-                            </div>
-                            <span className="item-summary-text">{item.summary}</span>
-                          </td>
-                          <td>
-                            {item.experimentType === 'lab_simulasi' ? (
-                              <div className="lab-detail-cell">
-                                <div className="color-preview-pill">
-                                  <span
-                                    className="color-dot"
-                                    style={{ backgroundColor: item.details.colorHex || '#ccc' }}
-                                  />
-                                  <span>{item.details.colorName}</span>
-                                </div>
-                                <span className="ph-badge">pH: {item.details.ph?.toFixed(1)}</span>
-                                <span className="nature-badge">{item.details.natureLabel}</span>
-                              </div>
-                            ) : (
-                              <div className="quiz-detail-cell">
-                                <span className="score-badge">Skor: {item.details.score} / 100</span>
-                                <span className="correct-badge">
-                                  {item.details.correctCount} Benar, {item.details.wrongCount} Salah
-                                </span>
-                              </div>
-                            )}
-                          </td>
-                          <td className="text-muted font-mono">{formatDate(item.createdAt)}</td>
-                          <td>
-                            <span className="owner-status-tag unassigned">
-                              ⚠️ Belum Dikaitkan
-                            </span>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
         </div>
       )}
