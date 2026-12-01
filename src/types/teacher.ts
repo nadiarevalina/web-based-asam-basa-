@@ -18,7 +18,9 @@ export interface StudentActivityResult {
   id: string // ID Percobaan unik & kekal (misal: "ATT-QUIZ-M1-4820", "percobaan-A01")
   ownerId: string // UID Siswa
   alias: string // Nama samaran / Alias Siswa
+  email?: string // Email akun siswa (Firebase Auth)
   schoolClass?: string // Kelas (misal: "XI MIPA 1")
+  lastLoginAt?: string // Waktu login terakhir dari Firebase Auth / Firestore
   activityId: string // ID Aktivitas (misal: "kuis-m1-asam-basa")
   activityTitle: string // Judul aktivitas
   activityType: ActivityKind
@@ -46,11 +48,29 @@ export interface StudentActivityResult {
 }
 
 /**
+ * Informasi siswa yang sudah login / terdaftar via Firebase Auth di Firestore
+ */
+export interface LoggedInStudentInfo {
+  uid: string
+  fullName: string
+  email: string
+  schoolClass: string
+  identifierNumber?: string
+  authProvider?: string
+  lastLoginAt: string
+  createdAt?: string
+  acceptedByTeacher: boolean
+  status: 'diterima_server' | 'dalam_antrean'
+  sourceCollection: string
+}
+
+/**
  * Respon standar layanan listClass()
  */
 export interface ListClassResponse {
   success: boolean
   data: StudentActivityResult[]
+  loggedInStudents?: LoggedInStudentInfo[]
   error?: string
   isMockSample: boolean
   lastUpdatedAt: string
@@ -77,6 +97,9 @@ export interface ListClassResponse {
  */
 export interface ClassMetricSummary {
   totalStudentsReceived: number
+  loggedInStudentsCount?: number
+  usageCount?: number
+  usagePercentage?: number
   totalStudentsStarted?: number
   inProgressCount?: number
   completedCount?: number

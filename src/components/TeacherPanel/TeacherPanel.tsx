@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import type {
   ClassMetricSummary,
   ItemAnalysisSummary,
+  LoggedInStudentInfo,
   StudentActivityResult,
   TeacherPanelTab,
 } from '../../types/teacher'
@@ -11,6 +12,10 @@ import {
   getClassMetrics,
   computeItemAnalysis,
 } from '../../services/classroomService'
+import {
+  acceptAllStudentsInFirestore,
+  subscribeToTeacherFirestoreChanges,
+} from '../../services/firebaseService'
 import type { PageId } from '../../types/navigation'
 import { OverviewTab } from './OverviewTab'
 import { ResultsListTab } from './ResultsListTab'
@@ -34,6 +39,9 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [classData, setClassData] = useState<StudentActivityResult[]>([])
+  const [loggedInStudents, setLoggedInStudents] = useState<LoggedInStudentInfo[]>([])
+  const [isAcceptingAll, setIsAcceptingAll] = useState<boolean>(false)
+  const [acceptFeedbackMessage, setAcceptFeedbackMessage] = useState<string | null>(null)
   const [isSampleData, setIsSampleData] = useState<boolean>(false)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string>('')
   const [connectionStatus, setConnectionStatus] = useState<{
@@ -60,32 +68,37 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
     activeTeacherUid: '',
   })
 
+  const currentTeacherId = currentUser?.id
+  const currentTeacherRole = currentUser?.role
+
   // Memuat data kelas dari layanan listClass() dengan perlindungan race condition
   useEffect(() => {
     let cancelled = false
 
     async function loadData() {
-      if (!currentUser || currentUser.role !== 'guru') {
+      const userSnapshot = getCurrentUser()
+      if (!userSnapshot || userSnapshot.role !== 'guru') {
         setIsLoading(false)
         return
       }
 
-      const currentTeacherUid = currentUser.id
+      const activeUid = userSnapshot.id
       setErrorMessage(null)
 
       try {
-        const response = await listClass(currentUser)
+        const response = await listClass(userSnapshot)
 
         // KETENTUAN KEAMANAN KRITIS:
         // Abaikan respons asynchronous yang datang setelah akun guru berubah agar data akun sebelumnya tidak tercampur.
         if (cancelled) return
         const freshUser = getCurrentUser()
-        if (freshUser?.id !== currentTeacherUid) {
+        if (freshUser?.id !== activeUid) {
           return
         }
 
         if (response.success) {
           setClassData(response.data)
+          setLoggedInStudents(response.loggedInStudents ?? [])
           setIsSampleData(response.isMockSample)
           setLastUpdatedAt(response.lastUpdatedAt)
           setServerStatus(response.serverStatus)
@@ -123,17 +136,63 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [currentUser, refreshTrigger])
+  }, [currentTeacherId, currentTeacherRole, refreshTrigger])
+
+  // Listener real-time Firestore agar siswa yang baru login langsung terhitung otomatis di Panel Guru
+  useEffect(() => {
+    if (currentTeacherRole !== 'guru') return
+    const unsubscribe = subscribeToTeacherFirestoreChanges(() => {
+      setRefreshTrigger((prev) => prev + 1)
+    })
+    return () => {
+      unsubscribe()
+    }
+  }, [currentTeacherRole])
 
   const handleRefresh = useCallback(() => {
     setIsLoading(true)
     setRefreshTrigger((prev) => prev + 1)
   }, [])
 
+  const pendingAcceptCount = useMemo(
+    () => loggedInStudents.filter((st) => !st.acceptedByTeacher).length,
+    [loggedInStudents]
+  )
+
+  const handleAcceptAllStudents = useCallback(async () => {
+    if (loggedInStudents.length === 0) return
+    setIsAcceptingAll(true)
+    setAcceptFeedbackMessage(null)
+    try {
+      const res = await acceptAllStudentsInFirestore(loggedInStudents)
+      if (res.success) {
+        setLoggedInStudents((prev) =>
+          prev.map((st) => ({
+            ...st,
+            acceptedByTeacher: true,
+            status: 'diterima_server',
+          }))
+        )
+        setClassData((prev) =>
+          prev.map((item) => ({
+            ...item,
+            status: item.status === 'dibaca_guru' ? 'dibaca_guru' : 'diterima_server',
+          }))
+        )
+        setAcceptFeedbackMessage(
+          `Berhasil memindahkan ${res.acceptedCount} siswa yang login ke daftar diterima server.`
+        )
+        setRefreshTrigger((prev) => prev + 1)
+      }
+    } finally {
+      setIsAcceptingAll(false)
+    }
+  }, [loggedInStudents])
+
   // Hitung Metrik & Analisis Butir Soal (Memoized)
   const metrics: ClassMetricSummary = useMemo(() => {
-    return getClassMetrics(classData)
-  }, [classData])
+    return getClassMetrics(classData, loggedInStudents)
+  }, [classData, loggedInStudents])
 
   const itemAnalysis: ItemAnalysisSummary[] = useMemo(() => {
     return computeItemAnalysis(classData, '2.0.0', 'first')
@@ -217,6 +276,23 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
 
           <button
             type="button"
+            className="btn-accept-all-students"
+            onClick={handleAcceptAllStudents}
+            disabled={isLoading || isAcceptingAll || loggedInStudents.length === 0}
+            title="Pindahkan semua siswa yang sudah login ke daftar diterima server"
+          >
+            <span>✅</span>
+            <span>
+              {isAcceptingAll
+                ? 'Memproses...'
+                : pendingAcceptCount > 0
+                ? `Terima Semua Siswa (${pendingAcceptCount})`
+                : 'Terima Semua Siswa'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             className="btn-refresh-panel"
             onClick={handleRefresh}
             disabled={isLoading}
@@ -229,6 +305,44 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
           </button>
         </div>
       </header>
+
+      {/* Notifikasi Aksi Terima Semua Siswa */}
+      {acceptFeedbackMessage && (
+        <div
+          className="accept-all-feedback-banner"
+          style={{
+            background: '#f0fdf4',
+            border: '1px solid #86efac',
+            color: '#166534',
+            borderRadius: '10px',
+            padding: '12px 16px',
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            fontSize: '13px',
+            fontWeight: 600,
+          }}
+        >
+          <span>✅ {acceptFeedbackMessage}</span>
+          <button
+            type="button"
+            onClick={() => setAcceptFeedbackMessage(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#166534',
+              cursor: 'pointer',
+              fontSize: '16px',
+              lineHeight: 1,
+            }}
+            aria-label="Tutup notifikasi"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* Label DATA CONTOH (Sesuai Ketentuan Bab 4 & PRD) */}
       {isSampleData && (
@@ -294,6 +408,7 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
         >
           <span>📡</span>
           <span>5. Status Data</span>
+          <span className="tab-count-badge">{loggedInStudents.length}</span>
         </button>
 
         <button
@@ -366,6 +481,9 @@ export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
           {activeTab === 'status_data' && (
             <DataStatusTab
               serverStatus={serverStatus}
+              loggedInStudents={loggedInStudents}
+              onAcceptAllStudents={handleAcceptAllStudents}
+              isAcceptingAll={isAcceptingAll}
             />
           )}
 

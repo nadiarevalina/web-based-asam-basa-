@@ -18,20 +18,31 @@ export function OverviewTab({
 
   return (
     <div className="tab-overview-content animate-fade-in">
-      {/* 5 Kartu Metrik Utama */}
+      {/* Kartu Metrik Utama */}
       <div className="metrics-grid">
         <div className="metric-card purple">
           <div className="metric-icon-wrap">👥</div>
           <span className="metric-label">Siswa Diterima Server</span>
           <span className="metric-value">{metrics.totalStudentsReceived}</span>
-          <span className="metric-sub">Terverifikasi di server akademik</span>
+          <span className="metric-sub">Login Firebase Auth &amp; terverifikasi</span>
         </div>
 
         <div className="metric-card blue">
           <div className="metric-icon-wrap">📝</div>
           <span className="metric-label">Total Aktivitas Tercatat</span>
           <span className="metric-value">{metrics.totalActivitiesCount}</span>
-          <span className="metric-sub">Kuis formatif & lab virtual</span>
+          <span className="metric-sub">Login siswa, kuis &amp; lab virtual</span>
+        </div>
+
+        <div className="metric-card teal">
+          <div className="metric-icon-wrap">📲</div>
+          <span className="metric-label">Penggunaan</span>
+          <span className="metric-value">
+            {metrics.usageCount ?? metrics.loggedInStudentsCount ?? metrics.totalStudentsReceived}
+          </span>
+          <span className="metric-sub">
+            Siswa aktif login ({metrics.usagePercentage ?? (metrics.totalStudentsReceived > 0 ? 100 : 0)}%)
+          </span>
         </div>
 
         <div className="metric-card green">

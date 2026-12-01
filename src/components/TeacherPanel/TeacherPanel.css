@@ -224,6 +224,7 @@
 
 .metric-card.purple::before { background: #0284c7; }
 .metric-card.blue::before { background: #0284c7; }
+.metric-card.teal::before { background: #0d9488; }
 .metric-card.green::before { background: #16a34a; }
 .metric-card.amber::before { background: #d97706; }
 .metric-card.rose::before { background: #e11d48; }
@@ -241,6 +242,7 @@
 
 .metric-card.purple .metric-icon-wrap { background: #f0f9ff; color: #0284c7; }
 .metric-card.blue .metric-icon-wrap { background: #f0f9ff; color: #0284c7; }
+.metric-card.teal .metric-icon-wrap { background: #f0fdfa; color: #0d9488; }
 .metric-card.green .metric-icon-wrap { background: #f0fdf4; color: #16a34a; }
 .metric-card.amber .metric-icon-wrap { background: #fffbeb; color: #d97706; }
 .metric-card.rose .metric-icon-wrap { background: #fff1f2; color: #e11d48; }
@@ -1236,5 +1238,31 @@
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.btn-accept-all-students {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #16a34a;
+  color: #ffffff;
+  border: 1px solid #15803d;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.2);
+}
+
+.btn-accept-all-students:hover:not(:disabled) {
+  background: #15803d;
+  transform: translateY(-1px);
+}
+
+.btn-accept-all-students:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 

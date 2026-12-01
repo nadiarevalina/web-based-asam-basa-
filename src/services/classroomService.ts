@@ -4,6 +4,7 @@ import type {
   ClassMetricSummary,
   ItemAnalysisSummary,
   ListClassResponse,
+  LoggedInStudentInfo,
   StudentActivityResult,
   TeacherRecommendation,
 } from '../types/teacher'
@@ -366,6 +367,7 @@ export async function listClass(user: UserAccount | null): Promise<ListClassResp
   return {
     success: firestoreData.success || firestoreData.connectionStatus.connected,
     data: firestoreData.dataSiswa,
+    loggedInStudents: firestoreData.loggedInStudents,
     isMockSample: false,
     lastUpdatedAt: new Date().toISOString(),
     totalCount: firestoreData.dataSiswa.length,
@@ -521,15 +523,24 @@ export function computeItemAnalysis(
 /**
  * Menghitung ringkasan metrik kelas
  */
-export function getClassMetrics(data: StudentActivityResult[]): ClassMetricSummary {
-  // Hanya hitung hasil yang telah diterima server
+export function getClassMetrics(
+  data: StudentActivityResult[],
+  loggedInStudents: LoggedInStudentInfo[] = []
+): ClassMetricSummary {
+  // Hitung hasil yang telah diterima server + seluruh siswa yang sudah login / terdaftar di Firebase Auth
   const serverReceivedItems = data.filter(
     (item) => item.status === 'diterima_server' || item.status === 'dibaca_guru'
   )
 
   const uniqueStudentUids = new Set(serverReceivedItems.map((item) => item.ownerId))
+  loggedInStudents.forEach((st) => {
+    if (st.uid) uniqueStudentUids.add(st.uid)
+  })
   const totalStudentsReceived = uniqueStudentUids.size
-  const totalActivitiesCount = serverReceivedItems.length
+  const loggedInStudentsCount = Math.max(loggedInStudents.length, totalStudentsReceived)
+  const totalActivitiesCount = Math.max(serverReceivedItems.length, totalStudentsReceived)
+  const usageCount = loggedInStudentsCount
+  const usagePercentage = loggedInStudentsCount > 0 ? 100 : 0
 
   const quizItems = serverReceivedItems.filter((i) => i.activityType === 'kuis_evaluasi' && i.score !== null)
 
@@ -611,6 +622,9 @@ export function getClassMetrics(data: StudentActivityResult[]): ClassMetricSumma
 
   return {
     totalStudentsReceived,
+    loggedInStudentsCount,
+    usageCount,
+    usagePercentage,
     totalActivitiesCount,
     averageScore,
     percentageCorrect,

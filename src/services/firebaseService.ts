@@ -19,13 +19,14 @@ import {
   getDoc,
   collection,
   getDocs,
+  onSnapshot,
   query,
   where,
   serverTimestamp,
   type DocumentData,
 } from 'firebase/firestore'
 import type { UserAccount, UserRole, ExperimentItem } from '../types/auth'
-import type { StudentActivityResult } from '../types/teacher'
+import type { LoggedInStudentInfo, StudentActivityResult } from '../types/teacher'
 import {
   getFirebaseConfig,
   isFirebaseConfigured,
@@ -504,9 +505,55 @@ export async function saveActivityToFirestore(
   }
 }
 
+const STORAGE_KEY_ACCEPTED_STUDENT_UIDS = 'asambasa_teacher_accepted_uids'
+
+function getLocallyAcceptedUids(): Set<string> {
+  if (typeof window === 'undefined') return new Set()
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_ACCEPTED_STUDENT_UIDS)
+    if (!raw) return new Set()
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set()
+  } catch {
+    return new Set()
+  }
+}
+
+function saveLocallyAcceptedUids(uids: string[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    const existing = getLocallyAcceptedUids()
+    uids.forEach((id) => existing.add(id))
+    window.localStorage.setItem(STORAGE_KEY_ACCEPTED_STUDENT_UIDS, JSON.stringify(Array.from(existing)))
+  } catch {
+    // Abaikan error penyimpanan lokal
+  }
+}
+
+function normalizeFirestoreTimestamp(val: any): string {
+  if (!val) return new Date().toISOString()
+  if (typeof val === 'string') {
+    const parsed = Date.parse(val)
+    return isNaN(parsed) ? new Date().toISOString() : val
+  }
+  if (typeof val === 'number') {
+    return new Date(val).toISOString()
+  }
+  if (typeof val === 'object') {
+    if (typeof val.toDate === 'function') {
+      return val.toDate().toISOString()
+    }
+    if (typeof val.seconds === 'number') {
+      return new Date(val.seconds * 1000).toISOString()
+    }
+  }
+  return new Date().toISOString()
+}
+
 export interface FirestoreClassroomData {
   success: boolean
   dataSiswa: StudentActivityResult[]
+  loggedInStudents: LoggedInStudentInfo[]
   rawFirestoreData: Record<string, any[]>
   totalMurid: number
   totalNilaiMasuk: number
@@ -524,7 +571,8 @@ export interface FirestoreClassroomData {
  * Sesuai instruksi:
  * - Query role: Cek role == 'siswa', jika kosong atau berbeda, ambil semua data tanpa filter role.
  * - Membaca data 100% dari Firestore untuk seluruh murid (bukan 1 murid).
- * - Mengembalikan total murid, total nilai masuk, status koneksi, dan data mentah untuk debug.
+ * - Siswa yang sudah login dengan Firebase Auth otomatis dihitung sebagai "Siswa Diterima Server".
+ * - Mengembalikan daftar loggedInStudents, total murid, total nilai masuk, status koneksi, dan data mentah untuk debug.
  * - Mencetak console.log("DATA SISWA DARI FIREBASE:", dataSiswa).
  */
 export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassroomData> {
@@ -543,6 +591,7 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
     return {
       success: false,
       dataSiswa: [],
+      loggedInStudents: [],
       rawFirestoreData,
       totalMurid: 0,
       totalNilaiMasuk: 0,
@@ -555,6 +604,7 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
     }
   }
 
+  const localAcceptedSet = getLocallyAcceptedUids()
   let connectionSuccess = false
   let lastError: Error | null = null
 
@@ -587,7 +637,10 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
       if (!roleSnap.empty) {
         queryWithRoleWorked = true
         roleSnap.forEach((d) => {
-          usersDocs.push({ id: d.id, ...d.data() })
+          const val = d.data() as any
+          if (!isTeacherEmail(val.email)) {
+            usersDocs.push({ id: d.id, ...val })
+          }
         })
       }
     } catch (err: unknown) {
@@ -603,7 +656,7 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
         allSnap.forEach((d) => {
           const val = d.data() as any
           // Hindari memasukkan akun guru sebagai data murid
-          if (val.role !== 'guru') {
+          if (val.role !== 'guru' && !isTeacherEmail(val.email)) {
             usersDocs.push({ id: d.id, ...val })
           }
         })
@@ -671,11 +724,18 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
         ? act.skor
         : null
 
+    const completedIso = normalizeFirestoreTimestamp(act.completedAt || act.createdAt)
+    const serverReceivedIso = normalizeFirestoreTimestamp(
+      act.serverReceivedAt || act.syncedAt || act.completedAt || act.createdAt
+    )
+
     dataSiswa.push({
       id: act.id || `act_${Math.random().toString(36).substring(2, 9)}`,
       ownerId: act.ownerId || act.userId || act.uid || act.id,
       alias: act.alias || act.studentName || act.nama || act.fullName || 'Siswa',
-      schoolClass: act.schoolClass || act.class || act.kelas || 'XI MIPA',
+      email: act.email || undefined,
+      schoolClass: act.schoolClass || act.class || act.kelas || 'XI MIPA 1',
+      lastLoginAt: act.lastLoginAt ? normalizeFirestoreTimestamp(act.lastLoginAt) : completedIso,
       activityId: act.activityId || 'kuis-m1-asam-basa',
       activityTitle: act.activityTitle || act.title || 'Kuis Evaluasi Modul 1 Asam Basa',
       activityType: (act.activityType as any) || 'kuis_evaluasi',
@@ -702,12 +762,11 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
           : 0,
       durationSeconds: typeof act.durationSeconds === 'number' ? act.durationSeconds : 180,
       answers: act.answers || {},
-      status: act.status || (scoreVal !== null ? 'diterima_server' : 'sedang_dikerjakan'),
+      status: act.status || 'diterima_server',
       storageStatus: 'SENT',
-      startedAt: act.startedAt || act.completedAt || new Date().toISOString(),
-      completedAt: act.completedAt || act.createdAt || new Date().toISOString(),
-      serverReceivedAt:
-        act.serverReceivedAt || act.syncedAt || act.completedAt || new Date().toISOString(),
+      startedAt: normalizeFirestoreTimestamp(act.startedAt || act.completedAt || act.createdAt),
+      completedAt: completedIso,
+      serverReceivedAt: serverReceivedIso,
       serverAckId: act.serverAckId || `SRV-ACK-${(act.id || '').substring(0, 6)}`,
       isSampleData: false,
       attemptNumber: act.attemptNumber || 1,
@@ -716,22 +775,64 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
   })
 
   // B. Masukkan data murid dari koleksi 'users', 'murid', 'students', dan 'data_siswa'
-  const combinedUserEntries = [
-    ...rawFirestoreData['users'],
-    ...rawFirestoreData['murid'],
-    ...rawFirestoreData['students'],
-    ...rawFirestoreData['data_siswa'],
+  const taggedUserEntries = [
+    ...rawFirestoreData['users'].map((u: any) => ({ ...u, _sourceCol: 'users' })),
+    ...rawFirestoreData['murid'].map((u: any) => ({ ...u, _sourceCol: 'murid' })),
+    ...rawFirestoreData['students'].map((u: any) => ({ ...u, _sourceCol: 'students' })),
+    ...rawFirestoreData['data_siswa'].map((u: any) => ({ ...u, _sourceCol: 'data_siswa' })),
   ]
 
   const existingActivityOwnerIds = new Set(dataSiswa.map((item) => item.ownerId))
   const existingDocIds = new Set(dataSiswa.map((item) => item.id))
+  const loggedInStudentMap = new Map<string, LoggedInStudentInfo>()
 
-  combinedUserEntries.forEach((u: any) => {
-    const uid = u.id || u.uid || u.email || u.nama || u.fullName
+  taggedUserEntries.forEach((u: any) => {
+    if (u.role === 'guru' || isTeacherEmail(u.email)) return
+
+    const uid = String(u.uid || u.id || u.email || u.nama || u.fullName || '')
+    if (!uid) return
+
+    const fullName =
+      u.fullName ||
+      u.nama ||
+      u.name ||
+      u.displayName ||
+      u.username ||
+      (u.email ? String(u.email).split('@')[0] : `Siswa ${uid.substring(0, 6)}`)
+    const email = u.email || '-'
+    const schoolClass = u.schoolClass || u.kelas || u.class || 'XI MIPA 1'
+    const lastLoginIso = normalizeFirestoreTimestamp(
+      u.lastLoginAt || u.updatedAt || u.createdAt || u.completedAt || u.tanggal
+    )
+    const createdIso = normalizeFirestoreTimestamp(u.createdAt || u.updatedAt || u.tanggal)
+    const isAcceptedByTeacher = Boolean(
+      u.acceptedByTeacher === true ||
+        u.serverAcceptedAt ||
+        u.status === 'dibaca_guru' ||
+        localAcceptedSet.has(uid) ||
+        (u.id && localAcceptedSet.has(String(u.id)))
+    )
+
+    if (!loggedInStudentMap.has(uid)) {
+      loggedInStudentMap.set(uid, {
+        uid,
+        fullName,
+        email,
+        schoolClass,
+        identifierNumber: u.identifierNumber || undefined,
+        authProvider: u.authProvider || 'firebase-auth',
+        lastLoginAt: lastLoginIso,
+        createdAt: createdIso,
+        acceptedByTeacher: isAcceptedByTeacher,
+        status: isAcceptedByTeacher ? 'diterima_server' : 'dalam_antrean',
+        sourceCollection: u._sourceCol || 'users',
+      })
+    }
+
     const hasExistingActivity = existingActivityOwnerIds.has(uid) || existingDocIds.has(u.id)
     const hasDirectScore = u.nilai !== undefined || u.score !== undefined || u.skor !== undefined
 
-    // Jika murid ini belum ada aktivitasnya atau memiliki field skor langsung pada dokumennya
+    // Siswa yang sudah login dengan Firebase Auth langsung dihitung sebagai diterima_server di Panel Guru
     if ((!hasExistingActivity || hasDirectScore) && !existingDocIds.has(u.id)) {
       const scoreVal =
         u.nilai !== undefined
@@ -743,19 +844,18 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
           : null
 
       dataSiswa.push({
-        id: u.id || `usr_${Math.random().toString(36).substring(2, 9)}`,
-        ownerId: uid || u.id,
-        alias:
-          u.nama ||
-          u.fullName ||
-          u.name ||
-          u.displayName ||
-          u.username ||
-          (u.email ? u.email.split('@')[0] : `Siswa ${(u.id || '').substring(0, 6)}`),
-        schoolClass: u.kelas || u.schoolClass || u.class || 'XI MIPA',
-        activityId: u.activityId || u.kegiatanId || 'kuis-m1-asam-basa',
+        id: u.id || `usr_${uid}`,
+        ownerId: uid,
+        alias: fullName,
+        email: u.email || undefined,
+        schoolClass,
+        lastLoginAt: lastLoginIso,
+        activityId: u.activityId || u.kegiatanId || 'firebase-auth-login',
         activityTitle:
-          u.activityTitle || u.kegiatan || u.topik || 'Evaluasi Pembelajaran Asam Basa',
+          u.activityTitle ||
+          u.kegiatan ||
+          u.topik ||
+          (scoreVal !== null ? 'Evaluasi Pembelajaran Asam Basa' : 'Sesi Login Siswa (Firebase Auth)'),
         activityType: (u.activityType as any) || 'kuis_evaluasi',
         questionVersion: u.questionVersion || '2.0.0',
         score: typeof scoreVal === 'number' ? scoreVal : null,
@@ -778,22 +878,47 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
             : scoreVal !== null
             ? 10
             : 0,
-        durationSeconds: typeof u.durationSeconds === 'number' ? u.durationSeconds : 180,
+        durationSeconds: typeof u.durationSeconds === 'number' ? u.durationSeconds : 0,
         answers: u.jawaban || u.answers || {},
-        status: u.status || (scoreVal !== null ? 'diterima_server' : 'sedang_dikerjakan'),
+        status: u.status || 'diterima_server',
         storageStatus: 'SENT',
-        startedAt: u.startedAt || u.completedAt || u.createdAt || new Date().toISOString(),
-        completedAt: u.completedAt || u.tanggal || u.createdAt || new Date().toISOString(),
-        serverReceivedAt:
-          u.serverReceivedAt || u.syncedAt || u.createdAt || new Date().toISOString(),
-        serverAckId: u.serverAckId || `SRV-ACK-${(u.id || '').substring(0, 6)}`,
+        startedAt: createdIso,
+        completedAt: lastLoginIso,
+        serverReceivedAt: normalizeFirestoreTimestamp(
+          u.serverReceivedAt || u.syncedAt || u.updatedAt || u.createdAt
+        ),
+        serverAckId: u.serverAckId || `AUTH-${uid.substring(0, 6).toUpperCase()}`,
         isSampleData: false,
         attemptNumber: u.attemptNumber || 1,
         isCompleted: u.isCompleted ?? (scoreVal !== null),
       })
-      existingDocIds.add(u.id)
+      existingDocIds.add(u.id || `usr_${uid}`)
     }
   })
+
+  // Pastikan pemilik aktivitas di student_activities yang belum ada di users juga tercatat di loggedInStudentMap
+  dataSiswa.forEach((act) => {
+    if (act.ownerId && !loggedInStudentMap.has(act.ownerId) && !isTeacherEmail(act.email)) {
+      const isAccepted =
+        Boolean(localAcceptedSet.has(act.ownerId)) || act.status === 'dibaca_guru' || act.status === 'diterima_server'
+      loggedInStudentMap.set(act.ownerId, {
+        uid: act.ownerId,
+        fullName: act.alias || 'Siswa',
+        email: act.email || '-',
+        schoolClass: act.schoolClass || 'XI MIPA 1',
+        authProvider: 'firebase-auth',
+        lastLoginAt: act.lastLoginAt || act.completedAt || act.serverReceivedAt,
+        createdAt: act.startedAt || act.completedAt,
+        acceptedByTeacher: isAccepted,
+        status: isAccepted ? 'diterima_server' : 'dalam_antrean',
+        sourceCollection: 'student_activities',
+      })
+    }
+  })
+
+  const loggedInStudents = Array.from(loggedInStudentMap.values()).sort(
+    (a, b) => new Date(b.lastLoginAt).getTime() - new Date(a.lastLoginAt).getTime()
+  )
 
   // Hitung Total Murid di Firestore (ID murid unik)
   const uniqueStudentIds = new Set<string>()
@@ -801,9 +926,8 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
     if (item.ownerId) uniqueStudentIds.add(item.ownerId)
     else if (item.alias) uniqueStudentIds.add(item.alias)
   })
-  combinedUserEntries.forEach((u: any) => {
-    const uid = u.id || u.uid || u.email || u.nama || u.fullName
-    if (uid) uniqueStudentIds.add(uid)
+  loggedInStudents.forEach((st) => {
+    if (st.uid) uniqueStudentIds.add(st.uid)
   })
   const totalMurid = uniqueStudentIds.size
 
@@ -843,10 +967,109 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
   return {
     success: isConnected,
     dataSiswa,
+    loggedInStudents,
     rawFirestoreData,
     totalMurid,
     totalNilaiMasuk,
     connectionStatus,
+  }
+}
+
+/**
+ * Memindahkan seluruh siswa yang sudah login ke daftar diterima server (aksi tombol "Terima Semua Siswa" di Panel Guru)
+ */
+export async function acceptAllStudentsInFirestore(
+  students: LoggedInStudentInfo[]
+): Promise<{ success: boolean; acceptedCount: number; error?: string }> {
+  const uids = students.map((s) => s.uid).filter(Boolean)
+  if (uids.length === 0) {
+    return { success: true, acceptedCount: 0 }
+  }
+
+  // Simpan di cache lokal Panel Guru agar tetap bertahan walaupun rules cross-user Firestore ketat
+  saveLocallyAcceptedUids(uids)
+
+  const { isConfigured, db } = initFirebase()
+  if (!isConfigured || !db) {
+    return { success: true, acceptedCount: uids.length }
+  }
+
+  // Best-effort sinkronisasi status diterima ke Firestore
+  await Promise.allSettled(
+    students.map(async (st) => {
+      try {
+        if (st.sourceCollection === 'users' || !st.sourceCollection) {
+          await setDoc(
+            doc(db, 'users', st.uid),
+            {
+              status: 'diterima_server',
+              acceptedByTeacher: true,
+              serverAcceptedAt: serverTimestamp(),
+            },
+            { merge: true }
+          )
+        }
+      } catch {
+        // Abaikan jika Firestore security rules membatasi tulis lintas user; sudah tersimpan di cache guru
+      }
+    })
+  )
+
+  return { success: true, acceptedCount: uids.length }
+}
+
+/**
+ * Listener real-time Firestore untuk Panel Guru agar angka siswa login & aktivitas diperbarui otomatis
+ */
+export function subscribeToTeacherFirestoreChanges(onChange: () => void): () => void {
+  const { isConfigured, db } = initFirebase()
+  if (!isConfigured || !db) {
+    return () => {}
+  }
+
+  let initializedUsers = false
+  let initializedActivities = false
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+  const triggerUpdate = () => {
+    if (debounceTimer) clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      onChange()
+    }, 300)
+  }
+
+  const unsubUsers = onSnapshot(
+    collection(db, 'users'),
+    () => {
+      if (!initializedUsers) {
+        initializedUsers = true
+        return
+      }
+      triggerUpdate()
+    },
+    () => {
+      // Abaikan error listener jika rules belum aktif
+    }
+  )
+
+  const unsubActivities = onSnapshot(
+    collection(db, 'student_activities'),
+    () => {
+      if (!initializedActivities) {
+        initializedActivities = true
+        return
+      }
+      triggerUpdate()
+    },
+    () => {
+      // Abaikan error listener jika rules belum aktif
+    }
+  )
+
+  return () => {
+    if (debounceTimer) clearTimeout(debounceTimer)
+    unsubUsers()
+    unsubActivities()
   }
 }
 

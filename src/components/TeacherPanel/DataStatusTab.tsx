@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { ServerSyncLog } from '../../types/auth'
+import type { LoggedInStudentInfo } from '../../types/teacher'
 import { getServerLogs } from '../../services/authStorage'
 
 interface DataStatusTabProps {
@@ -9,13 +10,215 @@ interface DataStatusTabProps {
     latencyMs: number
     activeTeacherUid: string
   }
+  loggedInStudents?: LoggedInStudentInfo[]
+  onAcceptAllStudents?: () => void
+  isAcceptingAll?: boolean
 }
 
-export function DataStatusTab({ serverStatus }: DataStatusTabProps) {
+function formatLoginTime(iso?: string): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return '—'
+  return `${d.toLocaleString('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })} WIB`
+}
+
+export function DataStatusTab({
+  serverStatus,
+  loggedInStudents = [],
+  onAcceptAllStudents,
+  isAcceptingAll = false,
+}: DataStatusTabProps) {
   const [logs] = useState<ServerSyncLog[]>(() => getServerLogs())
+
+  const pendingStudents = useMemo(
+    () => loggedInStudents.filter((st) => !st.acceptedByTeacher),
+    [loggedInStudents]
+  )
+  const acceptedStudents = useMemo(
+    () => loggedInStudents.filter((st) => st.acceptedByTeacher),
+    [loggedInStudents]
+  )
 
   return (
     <div className="tab-data-status animate-fade-in">
+      {/* Bagian Antrean Server & Daftar Siswa Login (Firebase Auth) */}
+      <div className="panel-card" style={{ marginBottom: '24px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '14px',
+          }}
+        >
+          <div>
+            <h3 className="panel-card-title" style={{ marginBottom: '4px' }}>
+              <span>📤</span> Antrean Server — Siswa Login Firebase Auth ({loggedInStudents.length})
+            </h3>
+            <p className="panel-card-subtitle" style={{ margin: 0 }}>
+              Seluruh siswa yang berhasil login dengan Firebase Auth otomatis terdeteksi &amp; terhitung sebagai{' '}
+              <strong>Siswa Diterima Server</strong> tanpa perlu menautkan hasil secara manual.
+            </p>
+          </div>
+
+          {onAcceptAllStudents && (
+            <button
+              type="button"
+              className="btn-accept-all-students"
+              onClick={onAcceptAllStudents}
+              disabled={isAcceptingAll || pendingStudents.length === 0}
+              title="Pindahkan semua siswa yang login di Antrean Server ke Daftar Diterima"
+            >
+              <span>✅</span>
+              <span>
+                {isAcceptingAll
+                  ? 'Memproses...'
+                  : pendingStudents.length > 0
+                  ? `Terima Semua Siswa (${pendingStudents.length})`
+                  : 'Semua Siswa Sudah Diterima'}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {loggedInStudents.length === 0 ? (
+          <div className="panel-state-card" style={{ padding: '24px' }}>
+            <p style={{ margin: 0, color: '#64748b' }}>
+              Belum ada siswa yang tercatat login melalui Firebase Auth di Cloud Firestore.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Sub-tabel 1: Antrean Server (Siswa Login menunggu konfirmasi pemindahan ke Daftar Diterima) */}
+            <div style={{ marginBottom: '20px' }}>
+              <h4 style={{ fontSize: '14px', color: '#0f172a', margin: '0 0 10px 0' }}>
+                ⏳ Antrean Server ({pendingStudents.length} siswa menunggu dipindahkan)
+              </h4>
+
+              {pendingStudents.length > 0 ? (
+                <div className="panel-table-container" style={{ margin: 0 }}>
+                  <table className="panel-table" aria-label="Tabel Antrean Server Siswa Login">
+                    <thead>
+                      <tr>
+                        <th>Nama Akun</th>
+                        <th>Email</th>
+                        <th>Kelas</th>
+                        <th>Waktu Login Terakhir</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pendingStudents.map((st) => (
+                        <tr key={st.uid}>
+                          <td>
+                            <strong>{st.fullName}</strong>
+                            {st.identifierNumber && (
+                              <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>
+                                {st.identifierNumber}
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ fontSize: '13px', color: '#334155' }}>{st.email}</td>
+                          <td>
+                            <span className="teacher-meta-pill">{st.schoolClass || 'XI MIPA 1'}</span>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '12px', color: '#475569' }}>
+                            {formatLoginTime(st.lastLoginAt)}
+                          </td>
+                          <td>
+                            <span className="status-tag sent">
+                              🟢 Login Aktif (Antrean Server)
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    background: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
+                    borderRadius: '8px',
+                    padding: '12px 16px',
+                    fontSize: '13px',
+                    color: '#166534',
+                  }}
+                >
+                  ✅ Semua siswa yang login di Antrean Server telah dipindahkan ke Daftar Diterima di bawah.
+                </div>
+              )}
+            </div>
+
+            {/* Sub-tabel 2: Daftar Siswa Diterima Server */}
+            <div>
+              <h4 style={{ fontSize: '14px', color: '#15803d', margin: '0 0 10px 0' }}>
+                ✅ Daftar Siswa Diterima Server ({acceptedStudents.length} siswa)
+              </h4>
+
+              {acceptedStudents.length > 0 ? (
+                <div className="panel-table-container" style={{ margin: 0 }}>
+                  <table className="panel-table" aria-label="Tabel Daftar Siswa Diterima Server">
+                    <thead>
+                      <tr>
+                        <th>Nama Akun</th>
+                        <th>Email</th>
+                        <th>Kelas</th>
+                        <th>Waktu Login Terakhir</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {acceptedStudents.map((st) => (
+                        <tr key={st.uid}>
+                          <td>
+                            <strong>{st.fullName}</strong>
+                            {st.identifierNumber && (
+                              <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>
+                                {st.identifierNumber}
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ fontSize: '13px', color: '#334155' }}>{st.email}</td>
+                          <td>
+                            <span className="teacher-meta-pill">{st.schoolClass || 'XI MIPA 1'}</span>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '12px', color: '#475569' }}>
+                            {formatLoginTime(st.lastLoginAt)}
+                          </td>
+                          <td>
+                            <span className="status-tag sent">✅ Diterima Server</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    background: '#f8fafc',
+                    border: '1px dashed #cbd5e1',
+                    borderRadius: '8px',
+                    padding: '12px 16px',
+                    fontSize: '13px',
+                    color: '#64748b',
+                  }}
+                >
+                  Klik tombol <strong>"Terima Semua Siswa"</strong> di atas untuk memindahkan seluruh siswa yang login ke daftar diterima ini.
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
       {/* Pengantar Status Pipeline Penyimpanan */}
       <div className="panel-card" style={{ marginBottom: '24px' }}>
         <h3 className="panel-card-title">
