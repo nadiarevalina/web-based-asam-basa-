@@ -1,0 +1,83 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper: periksa apakah pengguna sudah login melalui Firebase Auth
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper: daftar email Guru resmi AsamBasa Lab
+    function isOfficialTeacherEmail() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in [
+          'nadia.revalina.2403316.@students.um.ac.id',
+          'nadia.revalina.2403316@students.um.ac.id'
+        ];
+    }
+
+    // Helper: periksa apakah dokumen profil pengguna di Firestore memiliki role == 'guru'
+    function isTeacherUserDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'guru';
+    }
+
+    // Helper: otorisasi Guru
+    function isTeacher() {
+      return isOfficialTeacherEmail() || isTeacherUserDoc();
+    }
+
+    // Collection 'users': menyimpan data siswa & guru (Document ID = Firebase Auth UID)
+    match /users/{userId} {
+      // Siswa boleh membaca dokumennya sendiri; Guru boleh membaca seluruh dokumen siswa (filter role == 'siswa' maupun langsung)
+      allow read: if isTeacher() || (isSignedIn() && request.auth.uid == userId);
+
+      // Siswa boleh membuat dokumen miliknya sendiri saat register / login pertama dengan role == 'siswa'
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && (
+          request.resource.data.role == 'siswa'
+          || isOfficialTeacherEmail()
+        );
+
+      // Siswa boleh memperbarui dokumen miliknya sendiri (misal waktuLoginTerakhir & status);
+      // Guru juga dapat memperbarui status penerimaan siswa
+      allow update: if isTeacher()
+        || (
+          isSignedIn()
+          && request.auth.uid == userId
+          && (
+            request.resource.data.role == 'siswa'
+            || (resource != null && request.resource.data.role == resource.data.role)
+            || isOfficialTeacherEmail()
+          )
+        );
+    }
+
+    // Collection 'student_activities': hasil kuis & lab virtual siswa
+    match /student_activities/{activityId} {
+      allow read: if isTeacher()
+        || (
+          isSignedIn()
+          && (
+            resource == null
+            || resource.data.ownerId == request.auth.uid
+            || resource.data.uid == request.auth.uid
+            || resource.data.userId == request.auth.uid
+          )
+        );
+
+      allow create, update: if isTeacher()
+        || (
+          isSignedIn()
+          && (
+            request.resource.data.ownerId == request.auth.uid
+            || request.resource.data.uid == request.auth.uid
+            || request.resource.data.userId == request.auth.uid
+          )
+        );
+    }
+  }
+}

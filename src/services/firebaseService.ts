@@ -4,6 +4,7 @@ import {
   type Auth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
   signOut as fbSignOut,
@@ -16,6 +17,7 @@ import {
   type Firestore,
   doc,
   setDoc,
+  updateDoc,
   getDoc,
   collection,
   getDocs,
@@ -80,6 +82,9 @@ export function reinitFirebase(): boolean {
   return isConfigured
 }
 
+let isAuthOperationInProgress = false
+const syncedAuthSessionUids = new Set<string>()
+
 /**
  * Mengonversi FirebaseUser + Profile Firestore menjadi UserAccount standar AsamBasa Lab
  */
@@ -94,15 +99,119 @@ export function mapFirebaseUserToUserAccount(
   return {
     id: fbUser.uid,
     username: email ? email.split('@')[0] : fbUser.uid.substring(0, 8),
-    fullName: profile?.fullName || fbUser.displayName || (email ? email.split('@')[0] : 'Pengguna AsamBasa'),
+    fullName:
+      profile?.namaAkun ||
+      profile?.displayName ||
+      profile?.fullName ||
+      fbUser.displayName ||
+      (email ? email.split('@')[0] : 'Pengguna AsamBasa'),
     role,
     identifierNumber:
+      profile?.NIS ||
       profile?.identifierNumber ||
       (isTeacher ? 'NIP-GURU-OFFICIAL' : `NIS-${fbUser.uid.substring(0, 8).toUpperCase()}`),
-    schoolClass: isTeacher ? undefined : (profile?.schoolClass || 'XI MIPA 1'),
+    schoolClass: isTeacher ? undefined : (profile?.kelas || profile?.schoolClass || 'XI MIPA 1'),
     subject: isTeacher ? (profile?.subject || 'Kimia SMA') : undefined,
     avatarColor: isTeacher ? '#8b5cf6' : (profile?.avatarColor || '#0ea5e9'),
   }
+}
+
+/**
+ * Membuat atau memperbarui dokumen pengguna di collection 'users' dengan Document ID = UID Firebase Auth.
+ * - Jika dokumen belum ada: membuat dokumen lengkap (uid, email, namaAkun/displayName, role, kelas, NIS, waktuLoginTerakhir, status).
+ * - Jika dokumen sudah ada: TIDAK membuat dokumen baru, hanya memperbarui field waktuLoginTerakhir dan status.
+ */
+async function syncUserDocToFirestore(params: {
+  firestore: Firestore
+  fbUser: FirebaseUser
+  overrideProfile?: {
+    fullName?: string
+    schoolClass?: string
+    identifierNumber?: string
+  }
+  authProvider?: 'password' | 'google' | 'firebase-auth'
+}): Promise<{ profileData: DocumentData; isNewUser: boolean }> {
+  const { firestore, fbUser, overrideProfile, authProvider = 'firebase-auth' } = params
+  const cleanEmail = (fbUser.email || '').trim()
+  const isTeacher = isTeacherEmail(cleanEmail)
+  const assignedRole: UserRole = isTeacher ? 'guru' : 'siswa'
+
+  const userDocRef = doc(firestore, 'users', fbUser.uid)
+  const userDocSnap = await getDoc(userDocRef)
+
+  if (userDocSnap.exists()) {
+    const existingData = userDocSnap.data()
+    const effectiveRole: UserRole = isTeacher
+      ? 'guru'
+      : (existingData.role === 'guru' ? 'guru' : 'siswa')
+    const nextStatus = effectiveRole === 'guru' ? (existingData.status || 'aktif') : 'diterima'
+
+    // Login ulang: hanya perbarui waktuLoginTerakhir dan status (serta role jika belum terset)
+    const updatePayload: Record<string, unknown> = {
+      waktuLoginTerakhir: serverTimestamp(),
+      status: nextStatus,
+    }
+    if (!existingData.role) {
+      updatePayload.role = assignedRole
+    }
+
+    await updateDoc(userDocRef, updatePayload)
+    syncedAuthSessionUids.add(fbUser.uid)
+
+    return {
+      profileData: {
+        ...existingData,
+        role: existingData.role || assignedRole,
+        status: nextStatus,
+      },
+      isNewUser: false,
+    }
+  }
+
+  const defaultName = cleanEmail ? cleanEmail.split('@')[0] : `Siswa-${fbUser.uid.substring(0, 6)}`
+  const resolvedName = overrideProfile?.fullName?.trim() || fbUser.displayName?.trim() || defaultName
+  const resolvedClass = isTeacher ? '' : (overrideProfile?.schoolClass?.trim() || 'XI MIPA 1')
+  const resolvedNis = isTeacher
+    ? 'NIP-GURU-OFFICIAL'
+    : (overrideProfile?.identifierNumber?.trim() || `NIS-${fbUser.uid.substring(0, 8).toUpperCase()}`)
+
+  const newProfileData: Record<string, unknown> = {
+    uid: fbUser.uid,
+    email: cleanEmail,
+    namaAkun: resolvedName,
+    displayName: resolvedName,
+    fullName: resolvedName,
+    role: assignedRole,
+    kelas: resolvedClass,
+    schoolClass: resolvedClass,
+    NIS: resolvedNis,
+    identifierNumber: resolvedNis,
+    subject: isTeacher ? 'Kimia SMA' : '',
+    avatarColor: isTeacher ? '#8b5cf6' : '#0ea5e9',
+    authProvider,
+    waktuLoginTerakhir: serverTimestamp(),
+    lastLoginAt: serverTimestamp(),
+    status: isTeacher ? 'aktif' : 'diterima',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }
+
+  await setDoc(userDocRef, newProfileData)
+  syncedAuthSessionUids.add(fbUser.uid)
+
+  return {
+    profileData: newProfileData,
+    isNewUser: true,
+  }
+}
+
+function isFirestorePermissionError(err: unknown): boolean {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : ''
+  const msg = err instanceof Error ? err.message : String(err)
+  return code === 'permission-denied' || msg.includes('permission-denied') || msg.includes('Missing or insufficient permissions')
 }
 
 /**
@@ -128,32 +237,33 @@ export async function registerWithFirebase(params: {
 
   const cleanEmail = params.email.trim()
   const isTeacher = isTeacherEmail(cleanEmail)
-  const assignedRole: UserRole = isTeacher ? 'guru' : 'siswa'
+  const cleanFullName = params.fullName.trim()
 
+  isAuthOperationInProgress = true
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, params.password)
     const fbUser = userCredential.user
 
-    // Siapkan data profil pengguna
-    const userProfileData = {
-      uid: fbUser.uid,
-      email: cleanEmail,
-      fullName: params.fullName.trim(),
-      role: assignedRole,
-      identifierNumber:
-        params.identifierNumber?.trim() ||
-        (isTeacher ? 'NIP-GURU-OFFICIAL' : `NIS-${Date.now().toString().slice(-6)}`),
-      schoolClass: isTeacher ? '' : (params.schoolClass?.trim() || 'XI MIPA 1'),
-      subject: isTeacher ? 'Kimia SMA' : '',
-      avatarColor: isTeacher ? '#8b5cf6' : '#0ea5e9',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    if (cleanFullName) {
+      try {
+        await updateProfile(fbUser, { displayName: cleanFullName })
+      } catch {
+        // Non-fatal jika gagal memperbarui displayName di Auth
+      }
     }
 
-    // Simpan ke Firestore users collection
-    await setDoc(doc(db, 'users', fbUser.uid), userProfileData)
+    const { profileData } = await syncUserDocToFirestore({
+      firestore: db,
+      fbUser,
+      overrideProfile: {
+        fullName: cleanFullName,
+        schoolClass: isTeacher ? '' : params.schoolClass,
+        identifierNumber: params.identifierNumber,
+      },
+      authProvider: 'password',
+    })
 
-    const userAccount = mapFirebaseUserToUserAccount(fbUser, userProfileData)
+    const userAccount = mapFirebaseUserToUserAccount(fbUser, profileData)
     setCurrentUser(userAccount)
 
     return {
@@ -169,8 +279,13 @@ export async function registerWithFirebase(params: {
       userFriendlyMsg = 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.'
     } else if (errorMsg.includes('auth/invalid-email')) {
       userFriendlyMsg = 'Format alamat email tidak valid.'
+    } else if (isFirestorePermissionError(err)) {
+      userFriendlyMsg =
+        'Akun berhasil dibuat, namun gagal menyimpan profil ke Cloud Firestore (permission-denied). Periksa Firestore Security Rules untuk collection users.'
     }
     return { success: false, error: userFriendlyMsg }
+  } finally {
+    isAuthOperationInProgress = false
   }
 }
 
@@ -191,33 +306,28 @@ export async function loginWithFirebase(
 
   const cleanEmail = email.trim()
 
+  isAuthOperationInProgress = true
   try {
     const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, password)
     const fbUser = userCredential.user
 
-    // Ambil data profil dari Firestore
     let profileData: DocumentData | null = null
     try {
-      const userDocRef = doc(db, 'users', fbUser.uid)
-      const userDocSnap = await getDoc(userDocRef)
-      if (userDocSnap.exists()) {
-        profileData = userDocSnap.data()
-      } else {
-        // Jika dokumen belum ada (misal registrasi via console), buat otomatis
-        const isTeacher = isTeacherEmail(cleanEmail)
-        profileData = {
-          uid: fbUser.uid,
-          email: cleanEmail,
-          fullName: fbUser.displayName || cleanEmail.split('@')[0],
-          role: isTeacher ? 'guru' : 'siswa',
-          identifierNumber: isTeacher ? 'NIP-GURU-OFFICIAL' : `NIS-${fbUser.uid.substring(0, 8)}`,
-          schoolClass: isTeacher ? '' : 'XI MIPA 1',
-          createdAt: serverTimestamp(),
-        }
-        await setDoc(userDocRef, profileData)
-      }
+      const synced = await syncUserDocToFirestore({
+        firestore: db,
+        fbUser,
+        authProvider: 'password',
+      })
+      profileData = synced.profileData
     } catch (e) {
-      console.warn('Gagal membaca profil dari Firestore, menggunakan fallback Auth:', e)
+      console.error('Gagal mencatat/memperbarui profil siswa di Cloud Firestore saat login:', e)
+      if (isFirestorePermissionError(e)) {
+        return {
+          success: false,
+          error:
+            'Login Firebase Auth berhasil, namun penyimpanan ke Cloud Firestore ditolak (permission-denied). Pastikan Firestore Rules mengizinkan siswa menulis ke collection users.',
+        }
+      }
     }
 
     const userAccount = mapFirebaseUserToUserAccount(fbUser, profileData)
@@ -235,6 +345,8 @@ export async function loginWithFirebase(
       userFriendlyMsg = 'Format alamat email tidak valid.'
     }
     return { success: false, error: userFriendlyMsg }
+  } finally {
+    isAuthOperationInProgress = false
   }
 }
 
@@ -260,43 +372,31 @@ export async function loginWithGoogleFirebase(): Promise<{
     prompt: 'select_account',
   })
 
+  isAuthOperationInProgress = true
   try {
     const userCredential = await signInWithPopup(auth, provider)
     const fbUser = userCredential.user
-    const cleanEmail = (fbUser.email || '').trim().toLowerCase()
-    const isTeacher = isTeacherEmail(cleanEmail)
 
     let profileData: DocumentData | null = null
     let isNewUser = false
 
     try {
-      const userDocRef = doc(db, 'users', fbUser.uid)
-      const userDocSnap = await getDoc(userDocRef)
-      if (userDocSnap.exists()) {
-        profileData = userDocSnap.data()
-      } else {
-        isNewUser = true
-        // Pengguna baru yang login via Google otomatis ditetapkan sebagai 'siswa',
-        // kecuali emailnya terdaftar sebagai email Guru resmi.
-        profileData = {
-          uid: fbUser.uid,
-          email: fbUser.email || '',
-          fullName: fbUser.displayName || (cleanEmail ? cleanEmail.split('@')[0] : 'Pengguna Google'),
-          role: isTeacher ? 'guru' : 'siswa',
-          identifierNumber: isTeacher
-            ? 'NIP-GURU-OFFICIAL'
-            : `NIS-${fbUser.uid.substring(0, 8).toUpperCase()}`,
-          schoolClass: isTeacher ? '' : 'XI MIPA 1',
-          subject: isTeacher ? 'Kimia SMA' : '',
-          avatarColor: isTeacher ? '#8b5cf6' : '#0ea5e9',
-          authProvider: 'google',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        }
-        await setDoc(userDocRef, profileData)
-      }
+      const synced = await syncUserDocToFirestore({
+        firestore: db,
+        fbUser,
+        authProvider: 'google',
+      })
+      profileData = synced.profileData
+      isNewUser = synced.isNewUser
     } catch (e) {
-      console.warn('Gagal membaca atau membuat profil Firestore untuk login Google:', e)
+      console.error('Gagal membaca atau menyimpan profil Firestore untuk login Google:', e)
+      if (isFirestorePermissionError(e)) {
+        return {
+          success: false,
+          error:
+            'Login Google berhasil, namun penyimpanan ke Cloud Firestore ditolak (permission-denied). Pastikan Firestore Rules mengizinkan siswa menulis ke collection users.',
+        }
+      }
     }
 
     const userAccount = mapFirebaseUserToUserAccount(fbUser, profileData)
@@ -370,6 +470,8 @@ export async function loginWithGoogleFirebase(): Promise<{
       success: false,
       error: 'Gagal masuk dengan akun Google. Silakan periksa koneksi internet dan coba lagi.',
     }
+  } finally {
+    isAuthOperationInProgress = false
   }
 }
 
@@ -385,6 +487,7 @@ export async function logoutFromFirebase(): Promise<void> {
       console.warn('Gagal sign out dari Firebase:', err)
     }
   }
+  syncedAuthSessionUids.clear()
   setCurrentUser(null)
 }
 
@@ -623,46 +726,44 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
     lastError = errorObj
   }
 
-  // 2. Ambil data dari koleksi 'users'
-  // Aturan: Jika di Firestore field role-nya siswa, maka query-nya harus where("role", "==", "siswa").
-  // Kalau field role-nya beda atau kosong, jangan pakai filter role dulu, tampilkan semua data.
+  // 2. Ambil data dari koleksi 'users' dengan filter role == 'siswa'
   try {
-    let usersDocs: any[] = []
-    let queryWithRoleWorked = false
+    const usersDocs: any[] = []
+    let roleQuerySucceeded = false
 
     try {
       const qRole = query(collection(db, 'users'), where('role', '==', 'siswa'))
       const roleSnap = await getDocs(qRole)
       connectionSuccess = true
-      if (!roleSnap.empty) {
-        queryWithRoleWorked = true
-        roleSnap.forEach((d) => {
-          const val = d.data() as any
-          if (!isTeacherEmail(val.email)) {
-            usersDocs.push({ id: d.id, ...val })
-          }
-        })
-      }
+      roleQuerySucceeded = true
+      roleSnap.forEach((d) => {
+        const val = d.data() as any
+        if (!isTeacherEmail(val.email)) {
+          usersDocs.push({ id: d.id, ...val })
+        }
+      })
     } catch (err: unknown) {
       console.warn('Query where role==siswa kendala:', err)
       lastError = err instanceof Error ? err : new Error(String(err))
     }
 
-    // Jika filter role kosong atau tidak menghasilkan data, ambil semua dokumen dari 'users'
-    if (!queryWithRoleWorked || usersDocs.length === 0) {
+    // Fallback hanya jika query role==siswa gagal atau belum ada dokumen berfield role='siswa' (data lama)
+    if (!roleQuerySucceeded || usersDocs.length === 0) {
       try {
         const allSnap = await getDocs(collection(db, 'users'))
         connectionSuccess = true
         allSnap.forEach((d) => {
           const val = d.data() as any
-          // Hindari memasukkan akun guru sebagai data murid
-          if (val.role !== 'guru' && !isTeacherEmail(val.email)) {
+          const isStudentDoc = val.role === 'siswa' || (!val.role && !isTeacherEmail(val.email))
+          if (isStudentDoc && !usersDocs.some((existing) => existing.id === d.id)) {
             usersDocs.push({ id: d.id, ...val })
           }
         })
       } catch (err: unknown) {
         console.warn('Query seluruh koleksi users kendala:', err)
-        if (!lastError) lastError = err instanceof Error ? err : new Error(String(err))
+        if (!roleQuerySucceeded && !lastError) {
+          lastError = err instanceof Error ? err : new Error(String(err))
+        }
       }
     }
 
@@ -789,25 +890,29 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
   taggedUserEntries.forEach((u: any) => {
     if (u.role === 'guru' || isTeacherEmail(u.email)) return
 
-    const uid = String(u.uid || u.id || u.email || u.nama || u.fullName || '')
+    const uid = String(u.uid || u.id || u.email || u.namaAkun || u.nama || u.fullName || '')
     if (!uid) return
 
     const fullName =
+      u.namaAkun ||
+      u.displayName ||
       u.fullName ||
       u.nama ||
       u.name ||
-      u.displayName ||
       u.username ||
       (u.email ? String(u.email).split('@')[0] : `Siswa ${uid.substring(0, 6)}`)
     const email = u.email || '-'
-    const schoolClass = u.schoolClass || u.kelas || u.class || 'XI MIPA 1'
+    const schoolClass = u.kelas || u.schoolClass || u.class || 'XI MIPA 1'
+    const identifierNumber = u.NIS || u.nis || u.identifierNumber || undefined
     const lastLoginIso = normalizeFirestoreTimestamp(
-      u.lastLoginAt || u.updatedAt || u.createdAt || u.completedAt || u.tanggal
+      u.waktuLoginTerakhir || u.lastLoginAt || u.updatedAt || u.createdAt || u.completedAt || u.tanggal
     )
     const createdIso = normalizeFirestoreTimestamp(u.createdAt || u.updatedAt || u.tanggal)
     const isAcceptedByTeacher = Boolean(
       u.acceptedByTeacher === true ||
         u.serverAcceptedAt ||
+        u.status === 'diterima' ||
+        u.status === 'diterima_server' ||
         u.status === 'dibaca_guru' ||
         localAcceptedSet.has(uid) ||
         (u.id && localAcceptedSet.has(String(u.id)))
@@ -819,7 +924,7 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
         fullName,
         email,
         schoolClass,
-        identifierNumber: u.identifierNumber || undefined,
+        identifierNumber,
         authProvider: u.authProvider || 'firebase-auth',
         lastLoginAt: lastLoginIso,
         createdAt: createdIso,
@@ -842,6 +947,11 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
           : u.skor !== undefined
           ? u.skor
           : null
+
+      const normalizedActivityStatus =
+        u.status === 'diterima' || u.status === 'diterima_server' || !u.status
+          ? 'diterima_server'
+          : u.status
 
       dataSiswa.push({
         id: u.id || `usr_${uid}`,
@@ -880,12 +990,12 @@ export async function fetchClassroomDataFromFirestore(): Promise<FirestoreClassr
             : 0,
         durationSeconds: typeof u.durationSeconds === 'number' ? u.durationSeconds : 0,
         answers: u.jawaban || u.answers || {},
-        status: u.status || 'diterima_server',
+        status: normalizedActivityStatus,
         storageStatus: 'SENT',
         startedAt: createdIso,
         completedAt: lastLoginIso,
         serverReceivedAt: normalizeFirestoreTimestamp(
-          u.serverReceivedAt || u.syncedAt || u.updatedAt || u.createdAt
+          u.serverReceivedAt || u.syncedAt || u.waktuLoginTerakhir || u.updatedAt || u.createdAt
         ),
         serverAckId: u.serverAckId || `AUTH-${uid.substring(0, 6).toUpperCase()}`,
         isSampleData: false,
@@ -1039,7 +1149,7 @@ export function subscribeToTeacherFirestoreChanges(onChange: () => void): () => 
   }
 
   const unsubUsers = onSnapshot(
-    collection(db, 'users'),
+    query(collection(db, 'users'), where('role', '==', 'siswa')),
     () => {
       if (!initializedUsers) {
         initializedUsers = true
@@ -1083,29 +1193,55 @@ export async function fetchActivitiesFromFirestore(): Promise<StudentActivityRes
 
 /**
  * Listener status autentikasi Firebase
+ * Sekaligus memastikan siswa yang sudah login via Firebase Auth (sesi tersimpan di browser)
+ * langsung tercatat/terperbarui dokumennya di collection 'users' Cloud Firestore.
  */
 export function subscribeToAuthChanges(callback: (user: UserAccount | null) => void): () => void {
   const { isConfigured } = initFirebase()
   if (!isConfigured || !auth || !db) {
     callback(getCurrentUser())
-    return () => { }
+    return () => {}
   }
 
   const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
     if (fbUser) {
+      if (isAuthOperationInProgress) {
+        return
+      }
+
       try {
-        const userDocRef = doc(db!, 'users', fbUser.uid)
-        const snap = await getDoc(userDocRef)
-        const account = mapFirebaseUserToUserAccount(fbUser, snap.exists() ? snap.data() : null)
+        let profileData: DocumentData | null = null
+        if (!syncedAuthSessionUids.has(fbUser.uid)) {
+          const providerId = fbUser.providerData?.[0]?.providerId
+          const authProvider = providerId === 'google.com' ? 'google' : 'firebase-auth'
+          const synced = await syncUserDocToFirestore({
+            firestore: db!,
+            fbUser,
+            authProvider,
+          })
+          profileData = synced.profileData
+        } else {
+          const snap = await getDoc(doc(db!, 'users', fbUser.uid))
+          profileData = snap.exists() ? snap.data() : null
+        }
+
+        const account = mapFirebaseUserToUserAccount(fbUser, profileData)
         setCurrentUser(account)
         callback(account)
-      } catch {
+      } catch (err) {
+        console.warn('Sinkronisasi sesi Firebase Auth ke Firestore kendala:', err)
         const account = mapFirebaseUserToUserAccount(fbUser, null)
         setCurrentUser(account)
         callback(account)
       }
     } else {
-      callback(null)
+      const existingLocal = getCurrentUser()
+      // Pertahankan akun demo lokal (usr_*) agar tidak ter-logout oleh status Firebase Auth null
+      if (existingLocal && existingLocal.id.startsWith('usr_')) {
+        callback(existingLocal)
+      } else {
+        callback(null)
+      }
     }
   })
 

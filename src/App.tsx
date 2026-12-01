@@ -19,6 +19,7 @@ import { PageBottomNav } from './components/PageBottomNav'
 import { Footer } from './components/Footer'
 import { ChemistryBackground } from './components/ChemistryBackground'
 import { OnboardingModal } from './components/OnboardingModal'
+import { subscribeToAuthChanges } from './services/firebaseService'
 import './App.css'
 
 const ONBOARDING_STORAGE_KEY = 'asambasa_onboarding_completed'
@@ -164,6 +165,12 @@ export default function App() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Sinkronisasi sesi Firebase Auth yang aktif ke Cloud Firestore (collection 'users')
+  useEffect(() => {
+    const unsubscribe = subscribeToAuthChanges(() => {})
+    return () => unsubscribe()
   }, [])
 
   return (

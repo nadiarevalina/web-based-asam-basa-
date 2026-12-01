@@ -7,6 +7,7 @@ import type {
   TeacherPanelTab,
 } from '../../types/teacher'
 import { getCurrentUser } from '../../services/authStorage'
+import type { UserAccount } from '../../types/auth'
 import {
   listClass,
   getClassMetrics,
@@ -30,8 +31,16 @@ interface TeacherPanelProps {
 }
 
 export function TeacherPanel({ onNavigatePage }: TeacherPanelProps) {
-  const currentUser = getCurrentUser()
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => getCurrentUser())
   const [activeTab, setActiveTab] = useState<TeacherPanelTab>('ringkasan')
+
+  useEffect(() => {
+    const handleAuthChanged = () => {
+      setCurrentUser(getCurrentUser())
+    }
+    window.addEventListener('asambasa:auth_changed', handleAuthChanged)
+    return () => window.removeEventListener('asambasa:auth_changed', handleAuthChanged)
+  }, [])
   const [selectedActivity, setSelectedActivity] = useState<StudentActivityResult | null>(null)
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
 

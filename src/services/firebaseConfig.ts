@@ -42,6 +42,27 @@ export function isTeacherEmail(email?: string | null): boolean {
 }
 
 /**
+ * Membersihkan nilai konfigurasi dari spasi berlebih dan tanda kutip yang tidak sengaja terbawa dari .env
+ */
+function sanitizeConfigValue(val?: string): string {
+  if (!val) return ''
+  return val.trim().replace(/^["']+|["']+$/g, '').trim()
+}
+
+/**
+ * Konfigurasi bawaan project Firebase resmi AsamBasa Lab (proyek-web-based-asam-ba-4a05b)
+ * Digunakan sebagai fallback jika environment variables Vite belum diset di host deploy.
+ */
+const DEFAULT_PROJECT_FIREBASE_CONFIG: FirebaseConfig = {
+  apiKey: 'AIzaSyBEkjIM1HwoxD8p3asY7CMKRmVy4MQFbYo',
+  authDomain: 'proyek-web-based-asam-ba-4a05b.firebaseapp.com',
+  projectId: 'proyek-web-based-asam-ba-4a05b',
+  storageBucket: 'proyek-web-based-asam-ba-4a05b.firebasestorage.app',
+  messagingSenderId: '387608506535',
+  appId: '1:387608506535:web:b9108e6ffd01d8f85c2b82',
+}
+
+/**
  * Mengambil konfigurasi Firebase dari environment variables atau LocalStorage
  */
 export function getFirebaseConfig(): FirebaseConfig {
@@ -51,14 +72,16 @@ export function getFirebaseConfig(): FirebaseConfig {
       const saved = window.localStorage.getItem(STORAGE_KEY_FIREBASE_CONFIG)
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<FirebaseConfig>
-        if (parsed.apiKey && parsed.projectId) {
+        const apiKey = sanitizeConfigValue(parsed.apiKey)
+        const projectId = sanitizeConfigValue(parsed.projectId)
+        if (apiKey && projectId) {
           return {
-            apiKey: parsed.apiKey || '',
-            authDomain: parsed.authDomain || '',
-            projectId: parsed.projectId || '',
-            storageBucket: parsed.storageBucket || '',
-            messagingSenderId: parsed.messagingSenderId || '',
-            appId: parsed.appId || '',
+            apiKey,
+            authDomain: sanitizeConfigValue(parsed.authDomain) || DEFAULT_PROJECT_FIREBASE_CONFIG.authDomain,
+            projectId,
+            storageBucket: sanitizeConfigValue(parsed.storageBucket) || DEFAULT_PROJECT_FIREBASE_CONFIG.storageBucket,
+            messagingSenderId: sanitizeConfigValue(parsed.messagingSenderId) || DEFAULT_PROJECT_FIREBASE_CONFIG.messagingSenderId,
+            appId: sanitizeConfigValue(parsed.appId) || DEFAULT_PROJECT_FIREBASE_CONFIG.appId,
           }
         }
       }
@@ -67,15 +90,15 @@ export function getFirebaseConfig(): FirebaseConfig {
     }
   }
 
-  // Gunakan variabel lingkungan (Vite env)
+  // Gunakan variabel lingkungan (Vite env) dengan fallback ke konfigurasi project resmi
   const env = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {}) as Record<string, string | undefined>
   return {
-    apiKey: env.VITE_FIREBASE_API_KEY || '',
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || '',
-    projectId: env.VITE_FIREBASE_PROJECT_ID || '',
-    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || '',
-    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-    appId: env.VITE_FIREBASE_APP_ID || '',
+    apiKey: sanitizeConfigValue(env.VITE_FIREBASE_API_KEY) || DEFAULT_PROJECT_FIREBASE_CONFIG.apiKey,
+    authDomain: sanitizeConfigValue(env.VITE_FIREBASE_AUTH_DOMAIN) || DEFAULT_PROJECT_FIREBASE_CONFIG.authDomain,
+    projectId: sanitizeConfigValue(env.VITE_FIREBASE_PROJECT_ID) || DEFAULT_PROJECT_FIREBASE_CONFIG.projectId,
+    storageBucket: sanitizeConfigValue(env.VITE_FIREBASE_STORAGE_BUCKET) || DEFAULT_PROJECT_FIREBASE_CONFIG.storageBucket,
+    messagingSenderId: sanitizeConfigValue(env.VITE_FIREBASE_MESSAGING_SENDER_ID) || DEFAULT_PROJECT_FIREBASE_CONFIG.messagingSenderId,
+    appId: sanitizeConfigValue(env.VITE_FIREBASE_APP_ID) || DEFAULT_PROJECT_FIREBASE_CONFIG.appId,
   }
 }
 

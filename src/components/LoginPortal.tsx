@@ -106,6 +106,15 @@ export function LoginPortal({
     }
   }
 
+  // Sinkronisasi state auth jika sesi Firebase dipulihkan saat muat ulang
+  useEffect(() => {
+    const handleAuthChanged = () => {
+      setCurrentUser(getCurrentUser())
+    }
+    window.addEventListener('asambasa:auth_changed', handleAuthChanged)
+    return () => window.removeEventListener('asambasa:auth_changed', handleAuthChanged)
+  }, [])
+
   // Bersihkan alert setelah 6 detik
   useEffect(() => {
     if (actionAlert) {
